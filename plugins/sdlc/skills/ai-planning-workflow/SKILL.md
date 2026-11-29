@@ -1,6 +1,6 @@
 ---
 name: ai-planning-workflow
-description: "Builds a ticket in phases, with a feedback checkpoint after each step and a design agreement before UI work. Use when starting, logging, or completing a ticket by hand, planning a feature, or asking for feedback on a step."
+description: "Builds a ticket in phases, with a feedback checkpoint after each step and a design agreement before UI work. Use when planning, starting, logging, or completing a ticket by hand, or asking for feedback on a step."
 ---
 
 # AI Planning Workflow

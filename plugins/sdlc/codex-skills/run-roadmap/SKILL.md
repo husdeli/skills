@@ -60,4 +60,4 @@ the previous result line printed.
 **Every ticket is built in a run worktree** beside its repository, at
 `<repository>-worktrees/run-roadmap-<n>`, never in the checkout. Codex has no `--add-dir`: the
 session reaches those folders the way that runtime does, so check you can write to each one before
-Stage 1.5, and stop with outcome `human_required` when you cannot.
+Stage 1.3, and stop with outcome `human_required` when you cannot.

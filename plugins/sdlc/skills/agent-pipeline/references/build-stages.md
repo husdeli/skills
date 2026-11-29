@@ -9,17 +9,17 @@ command's own text.
 
 `/orchestrate` and `/run-roadmap` run the **full** mode. `/orchestrate-quick` runs the **quick**
 mode, for a task that is already well understood. Every step below holds in both modes, except where
-a step says "In quick mode". This table is the whole list of differences:
+a step says "In quick mode". The table names every difference; the step holds its detail:
 
 | | Full | Quick |
 | --- | --- | --- |
 | The answerer | What the command supplies | None mid-run: every question and every ruling is `human_required` with the stage |
 | `riskProfile` | Drives the plan-review gate and the reviewers' model | Ignored |
-| Plan review | Gated by risk; one reviewer, or two on a high-risk plan | Always; one reviewer on `sonnet`, pre-reading from the planner's tool block |
+| Plan review | Gated by risk; one reviewer, or two on a high-risk plan | Always; one reviewer on its default model, pre-reading from the planner's tool block |
 | New tests fail | You run each new case — Run each new test | The test writer proves each case fails; Run each new test is skipped |
 | After Implement | Run the feature's tests, yourself | Targeted verify: a fresh `verify` agent runs the new tests and the existing tests of the changed files |
 | Who runs the checks | You | A fresh `verify` agent per run |
-| Code review | Four reviewers, one per focus; `opus` on high risk | One reviewer from all four focuses, on `sonnet` |
+| Code review | Four reviewers, one per focus; `opus` on high risk | One reviewer from all four focuses, on its default model |
 | End-to-end suite | In the full verification when the `e2eDecision` is yes | Held out of the full verification; the command offers it at the end |
 
 ## What the command supplies
@@ -156,12 +156,12 @@ says.
 reviewer's pre-read, as Review the plan shows it, goes out in the same block.
 
 ```
-Agent(subagent_type: "sdlc:implementation-planner", model: "opus",
+Agent(subagent_type: "sdlc:implementation-planner",
       prompt: the ticket path + task block + acceptance criteria + the epic's Note line
               + the e2eDecision line + the work root as an absolute path
               + (resumed ticket) the worklog path + the command's additions)
 
-Agent(subagent_type: "sdlc:test-planner", model: "opus",
+Agent(subagent_type: "sdlc:test-planner",
       prompt: the ticket path + task block + acceptance criteria + the e2eDecision line
               + the work root as an absolute path + the command's additions
               + "SPEC ONLY. The plan is being written and you will not see it yet. Draft the
@@ -204,21 +204,22 @@ approach it turned down, and each question with the answer it got.
   approved. Drop a pre-read reviewer.
 - Otherwise **review is required**. It is **high-risk** iff `addsPublicApi == true` **or**
   `addsDependency == true` **or** `filesTouched > 5`.
-  - **Normal risk:** **one** reviewer, `model: "sonnet"` — reviewing a plan against files it has
-    already read is checklist work.
+  - **Normal risk:** **one** reviewer, on its default model — reviewing a plan against files it
+    has already read is checklist work.
   - **High risk:** **two** reviewers, spawned **in one tool block** with `model: "opus"`, each
     prompt naming its lens: (a) *correctness and completeness* — will the plan satisfy every
     acceptance criterion; missing work items, wrong assumptions, edge cases, ordering hazards; (b)
     *codebase fit* — conventions, dependency rules, architectural boundaries, unjustified new API or
-    dependencies. A pre-read reviewer becomes lens (a), and you spawn the second now.
+    dependencies. A pre-read reviewer becomes lens (a) on the model it already runs, and you spawn
+    only the second, on `opus`.
 
-**In quick mode there is no gate**: one reviewer on `sonnet` reviews every plan, exactly as a
+**In quick mode there is no gate**: one reviewer reviews every plan, exactly as a
 normal-risk plan gets.
 
 **The pre-read**, after a question turn — spawned in the tool block that sends the answers:
 
 ```
-Agent(subagent_type: "sdlc:plan-reviewer", model: "sonnet",
+Agent(subagent_type: "sdlc:plan-reviewer",
       prompt: the ticket path + task block + acceptance criteria + the questions and their answers
               + the context pack + the work root as an absolute path + the command's additions
               + "PRE-READ ONLY. The plan is still being written. Read every file in the
@@ -229,7 +230,7 @@ Agent(subagent_type: "sdlc:plan-reviewer", model: "sonnet",
 **In quick mode** the pre-read goes out in the planner's tool block, before a context pack exists:
 
 ```
-Agent(subagent_type: "sdlc:plan-reviewer", model: "sonnet",
+Agent(subagent_type: "sdlc:plan-reviewer",
       prompt: task block + acceptance criteria + the work root as an absolute path
               + "PRE-READ ONLY. There is no context pack and no plan yet — the plan is being
                  written now. Find and read the code this task touches, and reply with a few
@@ -281,7 +282,7 @@ say so in the entry with the planner's reason, and go to Implement with no writt
 Spawn the test writer **once** and keep its id:
 
 ```
-Agent(subagent_type: "sdlc:test-writer", model: "sonnet",
+Agent(subagent_type: "sdlc:test-writer",
       prompt: test plan + approved plan + context pack + the work root as an absolute path
               + "Write exactly these cases, report every file you changed and the command that
                  runs each case, and stop.")
@@ -338,7 +339,7 @@ receives it.
 Spawn the coding agent **once** and keep its id:
 
 ```
-Agent(subagent_type: "sdlc:coding", model: "opus",
+Agent(subagent_type: "sdlc:coding",
       prompt: "Implement the approved plan exactly — no scope creep. Match the context pack
                conventions. Build until the written tests pass. Self-check only what you
                touched; the feature's tests and every project check run after you."
@@ -400,7 +401,7 @@ nothing to run here: say so in the entry and go on.
 Quick mode only. A fresh `verify` agent runs the written tests before the full gate:
 
 ```
-Agent(subagent_type: "sdlc:verify", model: "sonnet",
+Agent(subagent_type: "sdlc:verify",
       prompt: "Scope: targeted. Run the written tests, plus the existing tests of the changed
                files when the runner can select them. Report pass/fail."
               + the test command + the coding agent's filesChanged + the work root
@@ -456,7 +457,7 @@ per focus — `correctness`, `conventions`, `security`, and `tests` — and run 
 the context pack** as parallel Bash calls. Keep all four reviewer ids.
 
 ```
-Agent(subagent_type: "sdlc:code-reviewer", model: <opus on high risk, else sonnet>,
+Agent(subagent_type: "sdlc:code-reviewer", model: "opus"  (high risk only),
       prompt: "Focus: <focus>. Review the change the coding agent made, against the approved plan
                and the acceptance criteria. Do not run the suite; I run every check."
               + the ticket path + approved plan + acceptance criteria + context pack + the work root
@@ -467,8 +468,8 @@ Agent(subagent_type: "sdlc:code-reviewer", model: <opus on high risk, else sonne
 ```
 
 What each focus judges, the severity rules, and the JSON contract live in the agent definition.
-**Model tier:** the high-risk test of Review the plan — **opus** when it holds, **sonnet**
-otherwise. The code review has **no skip gate**: a passing suite says nothing about a missed
+**Model tier:** the high-risk test of Review the plan — `opus` when it holds, the
+agent's default otherwise. The code review has **no skip gate**: a passing suite says nothing about a missed
 acceptance criterion, a broken layer boundary, or an injection path.
 
 **The checks** of the full verification are the `command` of every entry in `verificationCommands` —
@@ -479,10 +480,10 @@ the project lacks** — an entry whose `command` is `"none"` — is reported as 
 never as passed.
 
 **In quick mode** the same tool block holds two `Agent` calls instead: a fresh `verify` agent for
-the checks, and one code reviewer with no focus, on `sonnet`, spawned once and resumed after.
+the checks, and one code reviewer with no focus, spawned once and resumed after.
 
 ```
-Agent(subagent_type: "sdlc:verify", model: "sonnet",
+Agent(subagent_type: "sdlc:verify",
       prompt: "Run these verification commands CONCURRENTLY (one parallel Bash batch).
                Report pass/fail per command.
                E2E: hold — do not run an end-to-end suite and do not go looking for one.
@@ -490,7 +491,7 @@ Agent(subagent_type: "sdlc:verify", model: "sonnet",
               + verificationCommands from the context pack + the work root
               + (re-runs only) "Previously failing commands: <failures> — run these first and fail fast.")
 
-Agent(subagent_type: "sdlc:code-reviewer", model: "sonnet",
+Agent(subagent_type: "sdlc:code-reviewer",
       prompt: "Review the change the coding agent just made, against the approved plan and the
                acceptance criteria. Verification is running in parallel — do not run the suite."
               + approved plan + acceptance criteria + context pack + the work root

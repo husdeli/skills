@@ -1,5 +1,5 @@
 ---
-description: "Opens or updates a feature: the folder that holds what a customer can do, its design docs, and the code that numbers its tickets. Use when the user names a new capability or changes an existing one."
+description: "Opens or updates a feature: the folder that holds what a customer can do, its design docs, and the code that numbers its tickets. Use when the user asks to open, rename, or update a feature."
 argument-hint: "[the feature, in the words a customer would use]"
 ---
 

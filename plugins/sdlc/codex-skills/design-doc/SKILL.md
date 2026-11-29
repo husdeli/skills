@@ -1,6 +1,6 @@
 ---
 name: design-doc
-description: "Writes a design doc, <subject>.design.md in a feature folder or designs/, that specifies a solution's parts, flow, and behavior. Use when asked for a design doc, or to specify a system, service, flow, integration, data model, or screen."
+description: "Writes a design doc, <subject>.design.md in a feature folder or designs/, that specifies a solution's parts, flow, and behavior. Use for a design doc, or to specify how a system, service, flow, integration, data model, or screen works."
 ---
 
 # design-doc

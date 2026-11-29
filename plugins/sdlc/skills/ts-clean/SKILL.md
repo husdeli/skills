@@ -18,6 +18,8 @@ govern how a module is shaped and how it reads, not any framework.
 - Additional exports are fine only when they are *part of the same thing* — the types,
   constants, or a tiny private helper that only this export uses. Once a second export grows
   its own logic, its own state, or a second consumer, move it to its own file.
+- **`react-clean` Rule 1 specializes this rule** for components and hooks. Every other rule here
+  applies to React files unchanged.
 - **`index.ts` is a re-export barrel only.** Never put implementation code in it — a barrel
   that defines behavior hides that behavior from the directory listing.
 - A file whose name doesn't tell you what's inside (`utils.ts`, `helpers.ts`, `misc.ts`) is a

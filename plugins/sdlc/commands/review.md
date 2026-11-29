@@ -30,7 +30,7 @@ The reviewer reads the code itself and loads the plugin's skills itself — `cle
 
 Derive acceptance criteria from the ticket when there is one. Otherwise take them from the change itself — the commit messages and the code — and state in one line what you took them to be.
 
-Say what you are about to review in one line, then review it. Go straight to it — reading code changes nothing, so approval belongs to the fix in Stage 4.
+Say what you are about to review in one line, then review it. Go straight to it: reading code changes nothing and needs no approval. Only the fix in Stage 4 changes code, and it runs only on an explicit ask.
 
 ### 2. Spawn the code reviewer
 
@@ -47,8 +47,8 @@ Agent(subagent_type: "sdlc:code-reviewer", model: "opus",
 It ends its turn with one `json` block, its shape in the agent definition. Act on the block as `agent-pipeline` says:
 
 - `human_required` — nothing returned → report that the agent returned no usable result, and stop.
-- `APPROVED` with an empty `issues` list → report the approval and stop.
-- `APPROVED` with minor issues, or `CHANGES_REQUESTED` → report them, then Stage 4.
+- `APPROVED` with an empty `issues` list → report the approval, then Stage 5.
+- `APPROVED` with minor issues, or `CHANGES_REQUESTED` → report them, then Stage 4 when `$ARGUMENTS` ended with `fix` or the user asks for the fix, and Stage 5 either way.
 
 ### 3. Report
 
@@ -78,7 +78,7 @@ This command runs **no verification**. Nobody ran the tests, the lint, or the ty
 When `$ARGUMENTS` ended with `fix`, or the user asks after the report, hand the blocking issues to the coding agent:
 
 ```
-Agent(subagent_type: "sdlc:coding", model: "opus",
+Agent(subagent_type: "sdlc:coding",
       prompt: the blocking issues, each with its file, line, problem, and suggestion
               + "Fix ONLY these issues, and leave every other behavior exactly as it is.")
 ```
@@ -87,7 +87,7 @@ Then re-review by resuming the **same** reviewer: `SendMessage(reviewerId, "Re-r
 
 **Write the notes the coding agent reported**, when its latest block carries any. A note is not the board, so this command writes it: run `create-note.py` as `agent-pipeline` says, with `--run review`, and `--ticket` when the target was a ticket, else `--feature` when the target names a feature. With neither, show the notes in full. Name each note file under *Needs a person* when you report the fix.
 
-With neither the flag nor the ask, report and stop. A request to read code is a request to read it, and the user decides what happens next.
+With neither the flag nor the ask, change no code: go to Stage 5 and stop. A request to read code is a request to read it, and the user decides what happens next.
 
 ### 5. Record it on the ticket, when you reviewed one
 
@@ -114,4 +114,4 @@ worklog beside it, there is nothing to write.
 - **Report the verdict first.** A blocking issue leads the first line.
 - **Fix on an explicit ask alone** — the `fix` argument, or the user saying so.
 - **Name every gating command that nobody ran.** Unverified code reaches the user as unverified code.
-- **Log onto a ticket only when it already has a worklog.** Never create one, and never write a status or an assignee here.
+- **The board rule is Stage 5's**: this command writes to a worklog only when one already exists, and never a status or an assignee.

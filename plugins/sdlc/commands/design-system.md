@@ -55,7 +55,7 @@ Run this mode only when the first word of the target is `board`. Resolve the wor
 3. **Load the `agent-pipeline` skill** (namespaced `sdlc:agent-pipeline`), and spawn the coding agent **once**:
 
    ```
-   Agent(subagent_type: "sdlc:coding", model: "opus",
+   Agent(subagent_type: "sdlc:coding",
          prompt: "Work root: <absolute path>.
                   Generate or refresh the design board as the design-system-rules skill and its
                   board reference describe:

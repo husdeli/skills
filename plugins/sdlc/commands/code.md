@@ -58,7 +58,7 @@ When the user does not agree, stop here. Do not code an interface nobody signed 
 Spawn it **once** and keep the id:
 
 ```
-Agent(subagent_type: "sdlc:coding", model: "opus",
+Agent(subagent_type: "sdlc:coding",
       prompt: the request + acceptance criteria + any file you read in Stage 1
               + the agreed design from Stage 2, when there is one
               + "No plan and no context pack come with this task — the request above is the

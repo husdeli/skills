@@ -45,7 +45,7 @@ Apply these replacements while executing the shared command:
 | `opus`, `sonnet`, or another Claude model | Omit the model override and inherit the current Codex model. |
 | `CLAUDE.md` | Read applicable `AGENTS.md` files first. Also read `CLAUDE.md` when present. |
 | `/setup`, `/orchestrate`, `/orchestrate-quick`, `/run-roadmap`, `/code`, `/review`, `/plan` | Use `$setup`, `$orchestrate`, `$orchestrate-quick`, `$run-roadmap`, `$code`, `$review`, `$plan`. |
-| `/design`, `/prd`, `/explain` | Use `$design-doc`, `$prd`, `$explain`. |
+| `/design`, `/prd`, `/explain` | Use `$design-doc`, `$prd-doc`, `$explain`. |
 | `$ARGUMENTS` | Use the text that follows the Codex skill invocation. |
 
 The nearest `AGENTS.md` applies to files below its directory.

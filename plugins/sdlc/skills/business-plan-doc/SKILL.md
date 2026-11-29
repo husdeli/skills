@@ -1,6 +1,6 @@
 ---
 name: business-plan-doc
-description: "Writes the business plan in business/business-plan.md and one note per competitor in business/competitors/. Use when writing or updating a business plan, researching a competitor, or modelling pricing, unit economics, or go-to-market."
+description: "Writes the business plan in business/business-plan.md and one note per competitor in business/competitors/. Use before editing either file, or for a request to plan pricing, unit economics, or go-to-market."
 ---
 
 # Business plan skill

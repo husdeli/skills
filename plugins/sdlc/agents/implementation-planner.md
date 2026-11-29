@@ -23,9 +23,9 @@ You will receive:
 
 ## Process
 
-1. **Read the feature folder.** Load the **`sdlc-structure`** skill (namespaced `sdlc:sdlc-structure`) and resolve the project. Then read:
+1. **Read the feature folder.** Load the **`sdlc-structure`** skill (namespaced `sdlc:sdlc-structure`) and resolve the framework root and the project. Then read:
    - the feature note the ticket's `feature` property links, for what the customer gets;
-   - every design doc that feature note lists, and each solution design in `<project>/designs/` whose subject this ticket touches, for how the solution works — its parts, flows, and behavior;
+   - every design doc that feature note lists, and each solution design in `<framework root>/designs/` whose subject this ticket touches, for how the solution works — its parts, flows, and behavior;
    - the project's PRD, when it has one, for product context.
 
    That skill also names the older shapes and the repository-root fallback to read when a repository has no project.

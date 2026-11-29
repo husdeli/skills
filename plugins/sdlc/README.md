@@ -495,7 +495,7 @@ worth as much as its record.
   Artifact — every state, the small screen, placeholder data, nothing wired up — and iterates
   until the user agrees. Then it records the decisions, so the code is written from an agreement
   and not from a picture nobody wrote down. It writes no production code.
-- **diagrams** — A picture of a shape, in one place: `diagrams/` in the project, one
+- **diagrams** — A picture of a shape, in one place: `diagrams/` in the framework root, one
   `<name>.excalidraw.md` file per diagram — the Obsidian Excalidraw format, so a vault renders and
   indexes it. The skill ships its own builder: write a small JSON spec of nodes, edges, regions and
   notes, run `scripts/excalidraw_md.py`, and get a valid drawing with bound labels and bound arrows,

@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`/orchestrate-quick` runs the end-to-end cases the test writer wrote without asking.** The question,
+  with its **No**, is asked only when none were written. It also accepts a ticket ID, which
+  `/whats-next` already offered.
+- **`/plan` writes nothing before the breakdown is approved.** Stage 2 notes a missing document, and
+  Stage 5 creates it.
+- **`/review` goes to the fix stage only on an explicit ask**, and records a ticket's review either way.
+- **`/whats-next` puts a blocked ticket in the bucket its test names**, and no longer says
+  `/orchestrate` continues a ticket another run holds.
+- **`/orchestrate` offers the first four candidates**, whatever the count.
+- **`/run-roadmap` says in every place that a rejected commit keeps its code** for a person, where the
+  general rule discards it, and that the run's claims are released. The behavior is the design's.
+- **`features/`, `designs/`, and the glossary sit in the framework root** in `/design`,
+  `/business-plan`, `/setup`, and three agents, which placed them in the project.
+- **`/review-text` shows a rule code that exists**, and names both questions it may ask.
+- **Codex maps `/prd` to `$prd-doc`**, the name the skill has had since 0.74.0.
+
+### Changed
+
+- **The three orchestrators share one copy** of where the documents and the code sit and how the
+  roadmap is read, in the command preamble.
+- **An agent's definition is the one place its model is named.** A spawn passes `model` only to
+  override it.
+- **`ticket-board` and `clean-fullstack-architecture` are under 500 lines**, with detail moved to
+  `references/`.
+- **Clearer triggers**: a mockup is how a screen looks and a design doc is how it behaves; `/feature`
+  opens or updates a feature; `/orchestrate-quick` sends an unplanned fix to `/code`.
+- **`/run-roadmap` numbers its selection stages 1.1 to 1.3.**
+
+### Added
+
+- **`tests/test_plugin_docs.py`** checks the commands, skills, references, and agents: `sdlc:` names,
+  links, cited `board.py` subcommands, shared trigger clauses, description length, the commands that
+  start only when typed, skill length, and that each Codex description matches its source.
+
 ## [0.75.0] - 2026-11-24
 
 ### Added

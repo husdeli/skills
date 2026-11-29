@@ -5,7 +5,7 @@ argument-hint: "[what to review — a path, the text itself, or nothing for the 
 
 # Review Text
 
-Review the target text against the **`technical-writing`** rules. Report what a reader loses, and return the findings in a shape a linter can read later.
+Review the target text against the rules of its register, **`technical-writing`** or **`social-writing`**. Report what a reader loses, and return the findings in a shape a linter can read later.
 
 Target: $ARGUMENTS
 
@@ -35,7 +35,7 @@ Load the **`glossary`** skill (namespaced `sdlc:glossary`) when the register is 
 | Empty | The last text in this conversation that a person reads — the document you just wrote, or the text the user pasted. Name what you picked in the first line. |
 | A target that names an audience — "review for a customer" | The same rules, judged for that reader. |
 
-If the target is empty and the conversation holds no such text, ask which text to review. Ask nothing else.
+If the target is empty and the conversation holds no such text, ask which text to review. That and an unclear register are the only two questions this command asks.
 
 **`fix` as the last word** means apply the findings after you report them. The section at the end says how.
 
@@ -97,7 +97,7 @@ End every reply with exactly **one** fenced `json` block, as the last thing you 
 { "target": "", "registers": ["technical" | "social"],
   "verdict": "PASS" | "REVISE", "summary": "",
   "counts": { "critical": 0, "major": 0, "minor": 0 },
-  "findings": [{ "rule": "CW2.1", "severity": "critical|major|minor", "line": 0,
+  "findings": [{ "rule": "TS1", "severity": "critical|major|minor", "line": 0,
     "span": "", "problem": "", "fix": "" }] }
 ```
 

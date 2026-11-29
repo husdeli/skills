@@ -26,6 +26,44 @@ roadmap's, and the PRD's own words for every domain term. It governs prose only 
 commands, status markers, and the agents' `json` blocks stay exact, **beside** the prose: a path, a
 symbol, or a snippet never goes inside a sentence, and the sentence names the thing in words instead.
 
+## Where the documents and the code sit
+
+**The documents sit where `sdlc-structure` lays them out.** The framework root holds `glossary.md`,
+`features/<feature>/`, `designs/<subject>.design.md`, and the tickets in
+`work/<bucket>/<CODE>-<NNN>-<slug>.md`, with a worklog beside a ticket in flight. The project holds
+`prd.md` and `roadmap.md`. With no framework root yet, work from whatever sits at the repository root
+and name `/setup` in the report.
+
+**The code sits in the work root**, which is not always where the session stands: in a session
+started in the vault, the working directory holds the documents. `sdlc-structure` holds how it is
+resolved; every command does this with it:
+
+- **Resolve it before the ticket starts**, from the ticket's `repositories`, or with the
+  `sdlc:repo-resolver` agent when that is empty or names a code the registry lacks. Its codes go onto
+  the ticket in the Starting a ticket tool block. `settled: false` goes to whoever the command names.
+- **Check the session can write there** before the ticket starts. When it cannot, stop and name the
+  fix: `/add-dir <work root>`, or a restart as `claude --add-dir <work root>`. No agent can apply it.
+- **Write it into the opening worklog entry** — the code, the absolute path, and the evidence.
+- **Put it in every agent prompt as an absolute path**, and have the planner carry it in the context
+  pack as `workRoot`. No agent infers which repository it works in.
+- **Run every check there**, as `cd <work root> && <command>`.
+
+`/run-roadmap` builds in a run worktree of each work root, and its own stages say what differs.
+
+## Reading the roadmap
+
+`ticket-board` holds the roadmap's shape and which tickets are ready; `board.py ready` lists them.
+
+- **Read every epic section**: a dependency may name a task in another epic.
+- **The row does not say what the task delivers — its ticket does.** Open the ticket of every task
+  you may offer, for its description, acceptance criteria, and priority.
+- **The ticket is the record.** Correct a row that disagrees with a ticket you read, re-sort the table
+  when that moved it, pick from the corrected order, and say in one line what you corrected. Leave every other row alone;
+  `${CLAUDE_PLUGIN_ROOT}/scripts/build-roadmap.py --check` reports the whole file's drift.
+- **Roadmap order is priority order**, with dependencies as a hard constraint.
+- **Carry an epic's `**Note**:` line** into the planner prompt as a constraint on the task.
+- **Never start a task whose dependencies are incomplete.**
+
 ## The board
 
 **The command is the board's only writer**, as `ticket-board` says: it writes the status, the

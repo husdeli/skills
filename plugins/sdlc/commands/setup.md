@@ -129,7 +129,7 @@ If any of these exist outside the project, **ask before touching them**: offer t
 - `*.design.md` files directly in the project or at the repository root → offer to move each one into `designs/` under the same name, and report the count moved.
 - A single `design.md`, in the project or at the repository root → offer to move it to `designs/overview.design.md`. Say the rename is only a rename: no content moves, and splitting it by subject is a later job for `/design`.
 
-When the user says no, leave every file where it is: every agent reads the older shapes as a fallback. Skip the offer when the project's `designs/` already holds the docs.
+When the user says no, leave every file where it is: every agent reads the older shapes as a fallback. Skip the offer when `designs/` already holds the docs.
 
 **A PRD that still holds its goals, personas, problems, and metrics inline** needs the same explicit yes. Those five pieces are notes under `product/`, because a feature, a design doc, and the business plan all point at them, and because each has a state of its own — met, dropped, deferred, measured. The `product-intent` skill holds the shape. A PRD whose sections 2, 3, 4, and 7 are written out as prose and tables is on the older shape.
 

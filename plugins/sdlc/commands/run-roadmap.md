@@ -42,14 +42,9 @@ fresh session per ticket so a long roadmap never runs out of context. The design
 
 [The command preamble](../skills/agent-pipeline/references/command-preamble.md) holds the four skills this command loads and when, the namespacing rule, the `technical-writing` rules, the board rules, and the failure rules. Read it first. Here `technical-writing` governs what a person reads later — the worklog, the commit message, and the report — and nobody reads anything live. The stages from Plan to Code review and full verification are the **full mode** of [the build stages](../skills/agent-pipeline/references/build-stages.md).
 
-**The documents sit in the framework root** — the glossary, the features and their design docs,
-each project's `roadmap.md`, and the tickets in `work/<bucket>/`, with a worklog beside a ticket in
-flight. `sdlc-structure` resolves the framework root and the project; `ticket-board` holds the
-buckets.
-
 **The code sits in a run worktree** — never in the person's checkout. A roadmap run owns one branch,
 `run-roadmap-<n>`, and one git worktree of each work root it changes, at
-`<parent of the repository>/<repository name>-worktrees/run-roadmap-<n>`. Stage 1.5 creates them
+`<parent of the repository>/<repository name>-worktrees/run-roadmap-<n>`. Stage 1.3 creates them
 once and every later ticket of the run reuses them. What follows from that:
 
 - **The person's checkout is never touched**, and an uncommitted change in it is not part of the run:
@@ -136,7 +131,8 @@ questions go in the plan entry; every ruling gets an entry of its own.
 
 **Every exit writes the outcome entry**, as the preamble says. A `human_required` then runs Stage
 7's **keep the record, discard the code** procedure, whatever stage it stopped at — an unattended run must never leave half-built code
-in the run worktree for the next ticket to commit.
+in the run worktree for the next ticket to commit. A failed commit is the one exception: its code passed
+every gate, so it is kept, as Stage 7 says.
 
 ## Workflow
 
@@ -175,7 +171,7 @@ section**. Reading a table top to bottom reads it in the order it should be buil
   `remaining`. Apply the rules by hand only when `python3` is missing.
 - **A feature this run already claims comes first.** Find every ticket whose `claimed` is this run's
   name and that is not `done`. When there is one, the run is in the middle of a feature: skip the
-  CTO and the claim, and go to Stage 1.3. The end-to-end decision is the one the run's opening entry
+  CTO and the claim, and go to Stage 1.2. The end-to-end decision is the one the run's opening entry
   for that feature recorded.
 - **Otherwise collect every candidate feature**, in roadmap order: an epic section with at least one
   ticket that is not `done`, whose **dependency cluster** — every ticket of the feature that is not
@@ -193,7 +189,7 @@ section**. Reading a table top to bottom reads it in the order it should be buil
 Then spawn the CTO — **once**, and keep its id for the whole session:
 
 ```
-Agent(subagent_type: "sdlc:cto", model: "opus",
+Agent(subagent_type: "sdlc:cto",
       prompt: "Request: feature-selection. You are answering in place of the user in an autonomous
                run — no person will be asked anything.
                Pick the next feature to build, and call the end-to-end question for it. Hand the
@@ -217,28 +213,28 @@ Act on its block:
 
 Track the stages with the task/todo tools, so the session's log shows live progress.
 
-### 1.2 Claim the feature's dependency cluster — is the claim held?
+### 1.1 Claim the feature's dependency cluster — is the claim held?
 Write `claimed: <run name>` on **every** ticket of the selected feature's cluster and read every one
 back: `board.py claim --run <run name> <every cluster ID>`. `ticket-board` holds the claim's rules.
 
-- **Every claim reads back as this run's** → held. Go to Stage 1.3.
+- **Every claim reads back as this run's** → held. Go to Stage 1.2.
 - **Any one reads back as another run's** → lost. The script has already removed the claims this
   attempt wrote. Go back to Stage 1 with the candidates collected again. Resume the same CTO, and tell it
   which ticket of which feature was lost.
 
-### 1.3 Choose the feature's next ticket
+### 1.2 Choose the feature's next ticket
 **The ticket to build** is the cluster's first ticket, in dependency order, whose `depends_on` is all
 `done`; between two such tickets, the one higher on the roadmap. A dependency in another feature
 therefore comes before the feature's own tickets that need it. Every later session of this run
 builds the next one, until the cluster is done — then Stage 1 selects the next feature.
 
-### 1.5 Identify the work roots, and create a run worktree in each
+### 1.3 Identify the work roots, and create a run worktree in each
 **The work roots are the `repositories` of the ticket to build and of its direct dependencies**,
 by registry code. When the ticket's field is empty, or names a code the registry lacks, spawn the
 resolver as `sdlc-structure` says:
 
 ```
-Agent(subagent_type: "sdlc:repo-resolver", model: "sonnet",
+Agent(subagent_type: "sdlc:repo-resolver",
       prompt: the ticket + its feature note and design docs + one line per registry entry
               (code, absolute path, what, projects) + each dependency's repositories)
 ```
@@ -285,7 +281,7 @@ Run every stage of `agent-pipeline`'s `references/build-stages.md`, from Plan to
 verification, in **full mode**, as this command's own text. What this command supplies:
 
 - **`<claim>`** is the run name, and the run folder is `<framework root>/.runs/<run name>/`.
-- **The work root** is the run worktree of each work root Stage 1.5 identified — never the person's
+- **The work root** is the run worktree of each work root Stage 1.3 identified — never the person's
   checkout.
 - **Prompt additions:** the ticket's `Decisions` in the first prompt of every agent, as fixed
   constraints; the design docs' paths for the test planner; and each CTO answer for the coding agent.
@@ -348,9 +344,6 @@ either: it joins the feature's cluster, sorts last, and a later session of this 
 Do this **before** the documents commit, so that commit holds the ticket in `done/`.
 The ticket's claim goes with it — the rest of the cluster keeps this run's claim.
 
-Never finish the ticket unless the feature's tests passed, **all four** code reviewers returned
-`APPROVED`, **and** every check of the full verification passed.
-
 ### 7. Commit the code, then the documents
 One code commit per finished ticket on the run branch, so `git log run-roadmap-<n>` holds the run as
 a sequence of changes a person can read and merge.
@@ -367,9 +360,11 @@ a sequence of changes a person can read and merge.
    commit in each, same subject, each body naming the other repository.
 4. **Never push, never merge, never amend, and never touch a commit that was already there.**
 5. A commit that fails — a hook rejects it — is outcome `human_required`. The ticket has not finished: run
-   *Stopping without finishing*, with `blocked_by` naming the hook and what it said, then commit
-   the documents. Leave the worktree as it is for a person to look at. Do not retry with
-   `--no-verify`.
+   *Stopping without finishing*, with `blocked_by` naming the hook and what it said, release the run's
+   claims, then commit the documents. **This exit keeps the code**: it passed every gate, so leave the
+   worktree as it is for a person to commit or discard, and leave a commit that already landed in
+   another work root, naming its sha in `blocked_by`. The run cannot resume until that worktree is
+   clean, because preflight refuses it. Do not retry with `--no-verify`.
 
 **Commit the documents in the framework root**, when it is a git tree: `git -C <framework root> add`
 the ticket, its worklog, every roadmap the ticket's row was in, any ticket Stage 6 corrected, the
@@ -383,8 +378,8 @@ files are saved, and the report says so.
 commit has landed and its files are already written, so nothing is undone. Say what git said, leave
 the framework root's changes uncommitted for a person, and never retry with `--no-verify`.
 
-**Keep the record, discard the code** — the exit every `human_required` ticket takes, and a rejected
-commit's ticket once a person has looked.
+**Keep the record, discard the code** — the exit every `human_required` ticket takes, except a failed
+commit. After a rejected code commit, only a person who has looked at the worktree discards it.
 Half-built code must not be committed, the ticket's record must survive, and the next session has
 to start from a clean worktree:
 
@@ -404,7 +399,7 @@ to start from a clean worktree:
 **On `--final`**, release the run's claims the same way after a completed ticket too, so no claim
 outlives the run.
 
-Say plainly in the report that the code was discarded and the record kept, and that the branch and
+Say plainly in the report that the code was discarded — or, after a rejected commit, which worktree still holds it — and the record kept, and that the branch and
 the worktrees stay for the resume.
 
 ### 8. Report, then print the result line
@@ -481,13 +476,10 @@ shares. What is this command's own:
 - **Work one feature at a time.** Claim its whole cluster before anything else is written, build every ticket of it before selecting another feature, and release the claims at every end.
 - **Build only in the run worktrees.** Create them before the ticket starts, record them in the worklog, pass them to every agent as the work root, and name them in the result line. Never let an agent infer which repository it is working in, and never write to the person's checkout.
 - **You write the commits**, as well as the board. No agent writes either.
-- **You run every check.** Every new test, the feature's tests, and the full verification run in your
-  own Bash calls, in the run worktree. No agent's report of a passing check counts.
-- **Never finish a ticket unless the feature's tests passed, all four code reviewers approved, and
-  every check of the full verification passed.**
 - **One code commit per ticket, on the run branch; one documents commit in the framework root. Never push, never merge.**
 - **A clean worktree in, a clean worktree out.** A finished ticket is committed; an unfinished one
-  keeps its record and discards its code, by Stage 7's procedure, and the run ends. Either way the
-  next invocation starts on a clean worktree, because the script stops the run when it does not.
+  keeps its record and discards its code, by Stage 7's procedure, and the run ends. A rejected commit
+  is the one ticket that leaves its worktree dirty, and the script does not resume this run until a
+  person clears it.
 - **The result line is the interface.** Print it on every path, including a preflight failure, and
   print nothing after it.

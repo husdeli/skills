@@ -1,6 +1,6 @@
 ---
 name: mockup-agreement
-description: "Agrees a screen's visual design with the user before UI code is written, by publishing a static mockup as an Artifact and iterating on it. Use when asked to design a screen, component, or flow, or before building a change a user sees."
+description: "Agrees a screen's visual design with the user before UI code is written, by publishing a static mockup as an Artifact and iterating on it. Use when asked for a mockup or a screen's look, or before building a change a user sees."
 ---
 
 # mockup-agreement

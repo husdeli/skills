@@ -49,7 +49,8 @@ mistake this command can make, so read the files rather than answering from memo
   `work/backlog/`, as `sdlc-structure` says.
 - **A row does not say what its task delivers — its ticket does.** Read the ticket of every task
   you are about to report as **in flight** or **ready**, and take the one-line description and
-  the acceptance criteria from there. A waiting task needs its row and nothing more.
+  the acceptance criteria from there. Read the ticket of every **blocked** row too: its `blocked_by`
+  decides the bucket. Any other waiting task needs its row and nothing more.
 - **For an in-flight task, read two more things**: the ticket's `status`, `assigned`, `claimed`,
   and `blocked_by` properties, which say where it stands and who holds it right now, and the **last
   entry of its worklog**, which says what happened most recently. In flight is usually one or two
@@ -75,8 +76,8 @@ Put each task in exactly one bucket:
 | **Ready** | It is `backlog`, unclaimed, and every ID in its ticket's `depends_on` is finished — or it is `blocked`, unclaimed, and resumable: its `blocked_by` holds only finished IDs, or nothing |
 | **Waiting** | It is `backlog` and claimed or waiting on an unfinished ID, or it is `blocked` on something a person or an unfinished ticket still owes |
 
-Every row lands in one of the three. There is no done bucket, because a finished task is not in
-the file.
+Every row that is not finished lands in one of the three. A row whose ticket is `done` is not a task
+any more, and it is left out of every bucket (see the rule on finished rows below).
 
 Judging the buckets — `ticket-board` says when a dependency counts as satisfied, and the
 rest is this command's:
@@ -92,7 +93,7 @@ rest is this command's:
   compare its `priority` and `depends_on` properties with the row's cells, and report a mismatch in one
   line — `AUTH-002 is Critical in its ticket, High on the roadmap` — then use the **ticket's**
   values when you say what to start first. Say nothing about the priority of a task whose ticket
-  you did not open: a waiting task needs its row and nothing more, and an unread ticket is not
+  you did not open: a waiting task that is not blocked needs its row and nothing more, and an unread ticket is not
   evidence of anything.
 - **To judge the whole file instead of the rows you read**, run
   `${CLAUDE_PLUGIN_ROOT}/scripts/build-roadmap.py --check --project <project>`. It writes
@@ -102,8 +103,10 @@ rest is this command's:
 - **A row whose ticket is `done` should not be there.** Report it in one line — `AUTH-001
   is done, but the roadmap still lists it` — leave it out of every bucket, and say that the
   command that finished it was meant to delete the row.
-- **A blocked task is in flight, not waiting.** Somebody started it and hit something. Quote its
-  `blocked_by` entries in their own words.
+- **A blocked task goes in the bucket its test names, and its `blocked_by` is always quoted.** Blocked
+  and claimed is in flight: somebody started it and hit something. Blocked on a person or on an
+  unfinished ticket is waiting. Blocked and resumable is ready, and it sits in *Ready* with the note
+  that it resumes. Quote its `blocked_by` entries in their own words in every case.
   - **An entry that is not a ticket ID is waiting on a person** — a run stopped it on `human_required`,
     and the line names what a person must do. Say so in the lead line: it is the one thing in
     this report that needs somebody to act rather than to start something new.
@@ -139,7 +142,7 @@ disagreement between the roadmap and the ticket folders.]
   …
 
 ### Waiting (N)
-- **[ID] — [Title]** — waits on [blocking IDs and their status]
+- **[ID] — [Title]** — waits on [blocking IDs and their status; for a blocked task, its `blocked_by` in its own words]
 
 ### Progress
 [N] tasks left across [K] epics; [M] tickets in `done/`. [Per-epic counts of what is left, when
@@ -172,8 +175,9 @@ End with one line, matching what you found:
 - **A blocked ticket waits on a person** → name it first, whatever else is ready: a `human_required`
   ticket is waiting on something only a person can do. Quote its `blocked_by` line, and say that
   deleting that line once it is settled makes the ticket resumable, and `/orchestrate` resumes it.
-- **Nothing is ready and something is in flight** → name the in-flight task and say that
-  `/orchestrate` continues from where it stopped.
+- **Nothing is ready and something is in flight** → name the in-flight task and the run that holds it,
+  and say that the tickets waiting on it become ready when it lands. One with no claim needs a person first, as
+  above: no command resumes it as it stands.
 - **Nothing is ready and nothing is in flight** → every pending task waits on something that is
   not done. Name the one dependency that unblocks the most tasks, and say `/plan <request>` adds
   new work.

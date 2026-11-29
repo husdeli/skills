@@ -88,6 +88,9 @@ belongs in the agent definition, where it is written once. A spawn prompt is re-
 spawn, so it carries only what this run's agent cannot already know: the task, the criteria, the
 context pack, the answers to any open question, and what changed since its last turn.
 
+**The agent definition names the model, and a spawn repeats it nowhere.** A spawn passes `model` only
+to override that default: `opus` for a reviewer on a high-risk plan, and for `/review`.
+
 **The work root is one of those things.** Every agent that reads code, writes code, or runs a
 command gets the repository it works in as an absolute path, in its first message. A subagent
 inherits the session's working directory, which in a run started from an Obsidian vault holds the

@@ -16,7 +16,7 @@ Run the full reviewed workflow with the shared orchestrate command.
 5. Read `skills/agent-pipeline/references/command-preamble.md`, then every skill its table names, from the plugin's `skills/<name>/SKILL.md` — `sdlc-structure`, `ticket-board`, `agent-pipeline`, and `technical-writing` — before the stage that needs each one, and `skills/agent-pipeline/references/build-stages.md` whole before Plan.
 6. Run the workflow with the subagent, file, and user-input tools of the current runtime.
 
-In a Codex session, also read [the Codex subagent protocol](references/codex-subagents.md) before you create a subagent. It names the Codex tool calls and runtime terms that stand in for the Claude ones. It changes no gate and no retry limit.
+In a Codex session, also read [the Codex subagent protocol](references/codex-subagents.md) before you create a subagent. It names the Codex tool calls and runtime terms that stand in for the Claude ones. It changes no gate.
 
 The main agent runs every check itself — each new test, the feature's tests, and the full verification — with the Codex shell tool, in the work root, and reads each exit code and output. No subagent's report of a passing check counts, and no verification subagent is created.
 

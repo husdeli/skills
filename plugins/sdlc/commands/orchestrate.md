@@ -14,34 +14,11 @@ Roadmap file (if provided): $ARGUMENTS
 
 [The command preamble](../skills/agent-pipeline/references/command-preamble.md) holds the four skills this command loads and when, the namespacing rule, the `technical-writing` rules for everything the user reads, the board rules, and the failure rules. Read it first. The stages from Plan to Code review and full verification are the **full mode** of [the build stages](../skills/agent-pipeline/references/build-stages.md).
 
-**The documents sit where `sdlc-structure` lays them out.** The framework root holds
-`glossary.md`, `features/<feature>/`, `designs/<subject>.design.md`, and the tickets in
-`work/<bucket>/<CODE>-<NNN>-<slug>.md`, with a worklog beside a ticket in flight. The project holds
-`prd.md` and `roadmap.md`. `sdlc-structure` resolves both. When there is no framework root yet,
-work from whatever sits at the repository root and name `/setup` in your report.
+## The work root
 
-## The code sits in the work root, which is not always where you are standing
-
-**The work root is the repository this task is built in.** In a session started inside a repository
-it is that repository, and nothing below changes. In a session started in the vault — the
-recommended shape, where one board drives several repositories — the working directory is the docs
-root and the code is somewhere else.
-
-`sdlc-structure` holds the whole rule; what this command owns is *when*:
-
-- **Resolve the work root at Start**, after the task is approved and before the ticket is
-  started. Read it from the ticket's `repositories`; when that is empty or names a code the registry
-  lacks, spawn `sdlc:repo-resolver` and write its codes onto the ticket in the Starting a ticket
-  tool block. When it returns `settled: false`, ask the user with `AskUserQuestion`, offering its
-  candidates — that question belongs to you, not to an agent.
-- **Write it into the opening worklog entry** — the code, the absolute path, and the evidence.
-- **Put it in every agent prompt as an absolute path**, and tell the planner to carry it in the
-  context pack as `workRoot`, so every agent reads the same value.
-- **Run every check there**, as `cd <work root> && <command>`. You run the tests and the project's
-  checks yourself, so the work root is where your own Bash calls go too.
-- **Check the session can write there** before the ticket starts. When it cannot, stop and say which
-  command fixes it: `/add-dir <work root>`, or a restart as `claude --add-dir <work root>`. That
-  is a setup problem, and no agent can solve it.
+The preamble holds the rule. Resolve the work root after the task is approved and before the ticket is
+started. When `repo-resolver` returns `settled: false`, ask the user with `AskUserQuestion`, offering
+its candidates: that question belongs to you, not to an agent.
 
 ## The worklog and the assignee
 
@@ -78,17 +55,12 @@ Drive one task through the entire pipeline. Do not batch tasks. When it is done,
 ## Workflow
 
 ### 1. Read the Roadmap
-The **`ticket-board`** skill holds the roadmap's shape: one `## <CODE> — <epic name>` section per epic, one row per task, three statuses, and what an epic's `**Note**:` line and a `Depends on` cell mean. Read it there rather than inferring it from the file.
-- If no roadmap path was given, use the project's **`roadmap.md`**. When that file does not exist, look for a roadmap at the repository root, and ask for the path only when neither is there — naming `/setup` as the way to create one.
-- **Read every epic section**, not just the first: a dependency may name a task in another epic.
-- **The row does not say what the task delivers — its ticket does.** Open the ticket of every task you are about to offer, and take the description, the acceptance criteria, and the **priority** from there.
-- **The ticket is the record.** When a row's `Priority`, `Status`, or `Depends on` disagrees with the ticket you just opened, correct the row — and re-sort the epic's table when that moved it. A ticket's `Depends on` field is the dependency graph; the row shows the part of it that is not finished. Fix only the rows whose tickets you read, say in one line what you corrected, and pick the task from the corrected order. `ticket-board` holds the rule, and `${CLAUDE_PLUGIN_ROOT}/scripts/build-roadmap.py --check` reports the whole file's drift when the board looks stale enough to rebuild.
-- Carry an epic's `**Note**:` line into the planner prompt as a constraint on the task.
+Read it as the preamble says. If no roadmap path was given, use the project's **`roadmap.md`**. When that file does not exist, look for a roadmap at the repository root, and ask for the path only when neither is there — naming `/setup` as the way to create one. When the board looks stale enough to rebuild, name `build-roadmap.py`.
 
 ### 2. Pick the Next Task
-Collect **every** task that is **ready**, as `ticket-board` defines it — a `backlog` ticket whose **dependencies are all satisfied**, or a `blocked` ticket that is **resumable** because its `blocked_by` holds only finished IDs, or nothing — those are the candidates. **`board.py ready` lists them**, in roadmap order and with each resume marked, as `ticket-board` says; open only the tickets it names. `ticket-board` says when a `Depends on` cell counts as satisfied, and that a claimed ticket is never a candidate. Mark a resumable candidate as a resume in its line, and give the planner its worklog, as Start says. When the roadmap holds no pending task at all, say so and name `/plan` as the way to add one — do not invent a task.
+Collect **every** task that is **ready**, as `ticket-board` defines it: those are the candidates. `board.py ready` lists them, in roadmap order and with each resume marked; open only the tickets it names. Mark a resumable candidate as a resume in its line, and give the planner its worklog, as Start says. When the roadmap holds no pending task at all, say so and name `/plan` as the way to add one — do not invent a task.
 
-Show the candidates first, so the user reads the detail that an option label cannot hold. List them in roadmap order — top to bottom, epic by epic. `ticket-board` keeps each epic's table sorted by priority with dependencies as a hard constraint, so roadmap order already **is** priority order; the first candidate is the highest-priority one that is actually ready.
+Show the candidates first, so the user reads the detail that an option label cannot hold. List them in roadmap order — top to bottom, epic by epic — so the first is the highest-priority one that is actually ready.
 
 ```markdown
 ## Candidate Tasks
@@ -103,7 +75,7 @@ Acceptance criteria: [the ticket's list]
 
 Then put **one `AskUserQuestion` call** with **two questions** — one round trip, not two, because every round trip is human latency on the critical path:
 
-1. **Which task to build.** One option per candidate, in roadmap order, labelled `<ID>: <Title>`; the option `description` carries the priority, the one-line task description, and its dependencies. Mark the first in roadmap order **"(Recommended)"** — it is the highest-priority ready candidate, and the user overrides it. Offer at most 4; with more candidates, offer the first 3 and say in the question text that the user can name any other by ID through "Other". With exactly **one** candidate, still ask — this question is the approval gate — with the task and **Cancel** as the two options.
+1. **Which task to build.** One option per candidate, in roadmap order, labelled `<ID>: <Title>`; the option `description` carries the priority, the one-line task description, and its dependencies. Mark the first in roadmap order **"(Recommended)"** — it is the highest-priority ready candidate, and the user overrides it. Offer up to 4: the first 4 in roadmap order. When there are more than 4, say in the question text that the user can name any other by ID through "Other". With exactly **one** candidate, still ask — this question is the approval gate — with the task and **Cancel** as the two options.
 2. **Whether to add end-to-end tests.** Ask "Add end-to-end tests for this task?" with **Yes — critical path only** and **No — unit and integration cover it**. Recommend **Yes** when the task adds or changes a user-facing flow that no existing e2e spec crosses; recommend **No** otherwise, which is the common case — the test pyramid puts e2e at the top, on critical paths only, and omits it where API tests already cover the behaviour.
 
 **The answer to question 1 is the approval.** Do not start the ticket before it lands. "Cancel", or an "Other" answer that names no task on the roadmap, ends the run — say so and stop.
@@ -162,14 +134,8 @@ Needs a person: [each note file and its title, or "nothing"]
 [Summary of what was accomplished]
 ```
 
-## Failure Handling
-The command preamble holds the failure rules. Never mark a task complete unless the feature's tests passed, all four code reviewers approved, **and** every check passed.
-
 ## Rules
-The four skills carry the rules they own, and the command preamble the rules every orchestrator shares. What is this command's own:
+The four skills carry the rules they own, and the command preamble the rules every orchestrator shares, the failure rules included. What is this command's own:
 - **One task at a time.** Do not execute the whole roadmap.
-- **Resolve the work root before the ticket starts**, record it in the worklog, and pass it to every agent. Never let an agent infer which repository it is working in.
 - **The decisions are made before the run.** The planner reads them from the ticket and the feature folder. A question the documents leave open goes to the user, and its answer goes into the plan entry; a question the user cannot settle sends the ticket back to `/plan`.
-- **You run every check.** Each new test, the feature's tests, and the full verification are commands you run and read. No agent's report of a passing check counts.
-- **The build stages are the rules from Plan on**: the gates, the tests before the code, and the code review from four focuses.
-- **Never proceed without approval** on the selected task, and never start a task whose dependencies are incomplete.
+- **Never proceed without approval** on the selected task.

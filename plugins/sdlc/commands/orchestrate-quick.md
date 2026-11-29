@@ -1,6 +1,6 @@
 ---
-description: "Drives one task through plan, one review, test plan, tests, implementation, verification, and code review, with no interview and no gates. Use for a clear, well-scoped ticket, fix, or task."
-argument-hint: "[task description or roadmap/ticket file path]"
+description: "Drives one task through plan, one review, test plan, tests, implementation, verification, and code review, with no interview and no gates. Use for a clear, well-scoped ticket or task; /code for a fix that needs no plan."
+argument-hint: "[task description, ticket ID, or roadmap/ticket file path]"
 disable-model-invocation: true
 ---
 
@@ -10,7 +10,7 @@ You are a workflow orchestrator running the **short pipeline**: plan → one pla
 
 Task or roadmap (if provided): $ARGUMENTS
 
-This is `/orchestrate` with its questions and its gates removed. Nobody answers mid-run: the end-to-end question `/orchestrate` asks at the pick is answered here by the default, **no e2e written**, and a fork the planner finds open stops the run instead of reaching the user. The plan review always runs, exactly once, with one reviewer, and so does the code review at the end. The end-to-end **run** is held back and offered as one question at the end. Use it when the task is already well understood: a scoped change, a ticket someone already thought through, a fix. When the task has open product, UX, or architecture forks, or touches a new public API or dependency, settle them with `/plan` and build with `/orchestrate`, whose risk-scaled review exists for exactly that.
+This is `/orchestrate` with its questions and its gates removed. Nobody answers mid-run: the end-to-end question `/orchestrate` asks at the pick is answered here by the default, **no e2e written**, and a fork the planner finds open stops the run instead of reaching the user. The plan review always runs, exactly once, with one reviewer, and so does the code review at the end. The end-to-end **run** is held back and offered as one question at the end, unless the test writer wrote end-to-end cases, which always run. Use it when the task is already well understood: a scoped change, a ticket someone already thought through, a fix. When the task has open product, UX, or architecture forks, or touches a new public API or dependency, settle them with `/plan` and build with `/orchestrate`, whose risk-scaled review exists for exactly that.
 
 ## Before you start
 
@@ -42,29 +42,25 @@ The build stages hold the boundaries from the plan to the code review, with `<cl
 ## Workflow
 
 ### 1. Resolve the task
-`$ARGUMENTS` is either a **task description** or a **path** to a roadmap or ticket file.
+`$ARGUMENTS` is a **task description**, a **ticket ID**, or a **path** to a roadmap or ticket file.
 
 - **Task description** → use it as-is. Do not ask for approval; the user just gave it to you. Derive acceptance criteria from the description; if it names none and none are inferable, state the criteria you are assuming in one line and continue.
-- **Roadmap file** → read it, pick a task that is **ready**, as `ticket-board` defines it — `backlog` with all **dependencies satisfied**, or `blocked` and resumable; `board.py ready` lists them — (the first in roadmap order if several qualify, reading the epic sections top to bottom — `ticket-board` keeps each table sorted by priority with dependencies as a hard constraint, so this is the highest-priority ready task), and present it in four lines — ID, title, priority, acceptance criteria — then **wait for approval**. Picking the wrong task is the one mistake this pipeline cannot verify its way out of. **The row does not say what the task delivers — its ticket does**, so open the ticket the `Ticket` cell names for the description, the criteria, and the priority. **The ticket is the record**: correct a row whose `Priority` or `Status` disagrees with the ticket you just read, re-sort the table when the priority moved it, and say in one line what you corrected. Carry an epic's `**Note**:` line into the planner prompt as a constraint on the task.
-- **Ticket file** → use that ticket; no approval needed.
+- **Roadmap file** → read it as the preamble says, pick the first **ready** task in roadmap order, and present it in four lines — ID, title, priority, acceptance criteria — then **wait for approval**. Picking the wrong task is the one mistake this pipeline cannot verify its way out of.
+- **Ticket ID or ticket file** → find the ticket as `ticket-board` says and use it; no approval needed.
 - **Nothing given** → ask what to build.
 
-The documents sit where `sdlc-structure` lays them out: `glossary.md`, `features/<feature>/`, `designs/<subject>.design.md`, and the tickets in `work/<bucket>/<CODE>-<NNN>-<slug>.md` at the framework root, with a worklog beside a ticket in flight, and `prd.md` and `roadmap.md` in the project. `sdlc-structure` resolves both; a bare path resolves against the framework root first, then the work root. `ticket-board` says how to find a ticket and what a roadmap row and its `Depends on` cell mean.
-
-**The code sits in the work root**, which is the session's own repository in a repo-rooted run, and a repository named in the project's registry in a vault-rooted one. `sdlc-structure` holds the resolution: the ticket's `repositories`, or the `sdlc:repo-resolver` agent when that is empty, its codes written onto the ticket. This command resolves it in Stage 2, before the ticket starts, writes it into the opening worklog entry, and passes it as an absolute path in every agent prompt. Ask the user when the agent cannot settle it, and check the session can write there before you spawn anything — `/add-dir <work root>` is the fix, and no agent can apply it.
-
-Never start a task whose dependencies are incomplete.
+A bare path resolves against the framework root first, then the work root. Stage 2 resolves the work root as the preamble says; ask the user when `repo-resolver` cannot settle it.
 
 **Writing end-to-end tests defaults to no.** This pipeline does not ask up front — `/orchestrate` does. Carry `e2eDecision` as the line `"E2E: no — unit and integration only"`, so the test planner plans no end-to-end case and the planner knows no suite is needed. Say the default in one line of your report, so the user knows what was not written.
 
 **Override the default only when the task itself asks for it** — the request, the ticket, or the acceptance criteria name an end-to-end test or a user flow that must be covered end to end. Then carry `"E2E: yes, critical path only"` instead, and say why in the same line. When a task needs that call made rather than assumed, `/orchestrate` is the command that asks.
 
-**Running an existing end-to-end suite is optional, and the user decides at the end.** The suite is the longest block in the task and it is not what this pipeline gates on, so no `verify` run inside the pipeline touches it. Stage 4 asks the one question, after the code is green and reviewed.
+**Running an existing end-to-end suite is optional, and the user decides at the end**, unless the test writer wrote end-to-end cases: Stage 4 then runs it without asking. The suite is the longest block in the task and it is not what this pipeline gates on, so no `verify` run inside the pipeline touches it. Stage 4 comes after the code is green and reviewed.
 
 Track the stages with the task/todo tools so the user sees live progress.
 
 ### 2. Resolve the work root, then start the ticket
-Resolve the work root first, as `sdlc-structure` says. Then run the **`ticket-board`** skill's **Starting a ticket** transition yourself, with the edits in one tool block: the claim `orchestrate-quick-<n>` written and read back first, with `board.py next-run --command orchestrate-quick` and `board.py claim`, then the rest. A claim read back as another run's, or a checkout another run is building in, drops the ticket: say so and pick again. A ticket resuming from `blocked` keeps its worklog, the entry is appended, and the planner gets the worklog's path. Two values are this command's: the **assignee** is `implementation-planner-<n>`, and the **opening worklog entry** is `orchestrate-quick-<n> · start` — the task, what it delivers, the work root and the evidence that settled it, and the end-to-end default.
+Resolve the work root first. Then run the **`ticket-board`** skill's **Starting a ticket** transition yourself, with the edits in one tool block: the claim `orchestrate-quick-<n>` written and read back first, with `board.py next-run --command orchestrate-quick` and `board.py claim`, then the rest. A claim read back as another run's, or a checkout another run is building in, drops the ticket: say so and pick again. A ticket resuming from `blocked` keeps its worklog, the entry is appended, and the planner gets the worklog's path. Two values are this command's: the **assignee** is `implementation-planner-<n>`, and the **opening worklog entry** is `orchestrate-quick-<n> · start` — the task, what it delivers, the work root and the evidence that settled it, and the end-to-end default.
 
 With a bare task description and no board, there is no worklog to write it in: resolve the work root anyway, and name it in one line of your report.
 
@@ -80,19 +76,17 @@ Run every stage of `agent-pipeline`'s `references/build-stages.md`, from Plan to
 - **The answerer:** none. A question turn, a stuck stage, a blocker, and a `spec-question` are each `human_required` with the stage. This pipeline asks nothing mid-run.
 
 ### 4. Offer the end-to-end run
-**When the test writer wrote end-to-end cases, this stage is not optional.** Ask nothing: run its `e2eCommand` with a fresh verify agent as the **Yes** branch below does, and judge it the same way. A written test never reaches `done` without having passed.
+The code is green and approved. Before anything is marked complete, the end-to-end question has one of three outcomes, decided in this order:
 
-The code is green and approved. Now ask the one question this pipeline asks, **before marking anything complete** — a failing e2e run must not land on a task recorded as done.
+- **The test writer wrote end-to-end cases** → the run is **mandatory**. Ask nothing. Run the pack's `e2eCommand`, or the test writer's when the pack's is `"none"`, with a fresh verify agent, as the **Yes** branch below does, and judge it the same way. A written test never reaches `done` without having passed. There is no No option in this case.
+- **The pack's `e2eCommand` is `"none"`** → skip the question and go straight to Stage 5. There is no suite to run. Say that in one line of the report.
+- **Otherwise** → put **one `AskUserQuestion` call** with one question: "Run the end-to-end suite now?", with **Yes — run `<e2eCommand>`** and **No — the change is done without it**. Recommend **Yes** when the change touches a user-facing flow, or when `e2eDecision` was yes; recommend **No** otherwise. Name the command in the option, and say how the answer changes the outcome: a failing run reopens the fix cycle, a decline finishes the task as it stands.
 
-**Skip the question and go straight to Stage 5** when the pack's `e2eCommand` is `"none"`. There is no suite to run. Say that in one line of the report.
-
-Otherwise put **one `AskUserQuestion` call** with one question: "Run the end-to-end suite now?", with **Yes — run `<e2eCommand>`** and **No — the change is done without it**. Recommend **Yes** when the change touches a user-facing flow, or when `e2eDecision` was yes; recommend **No** otherwise. Name the command in the option, and say how the answer changes the outcome: a failing run reopens the fix cycle, a decline finishes the task as it stands.
-
-- **No** → go to Stage 5. Record in the report that the suite exists and was not run, and name the command, so the user can run it themselves.
-- **Yes** → spawn a fresh verify agent with the e2e command alone:
+- **No** (only in the third case) → go to Stage 5. Record in the report that the suite exists and was not run, and name the command, so the user can run it themselves.
+- **Yes**, or the mandatory run → spawn a fresh verify agent with the e2e command alone:
 
 ```
-Agent(subagent_type: "sdlc:verify", model: "sonnet",
+Agent(subagent_type: "sdlc:verify",
       prompt: "Run this end-to-end command only. Report pass/fail."
               + e2eCommand + context pack + the work root)
 ```
@@ -102,7 +96,7 @@ Agent(subagent_type: "sdlc:verify", model: "sonnet",
 ### 5. Finish the ticket (only on success)
 Run the **`ticket-board`** skill's **Finishing a ticket** transition yourself, with the edits in one tool block, and delete the run folder. This command's closing entry is `orchestrate-quick-<n> · done`, after the Stage 4 end-to-end result. In the same step, write the coding agent's latest `notes` with `create-note.py`, as `agent-pipeline` says, with `--run orchestrate-quick-<n>`; with no ticket, pass the feature the task belongs to, or show the notes in the report when it has none. File the leftover minor issues with `board.py follow-up`, without `--claim`, as `agent-pipeline` says; with no ticket, name them in the report.
 
-Never finish the ticket unless verification passed **and** the code review returned `APPROVED`. Report only after the files are updated.
+Report only after the files are updated.
 
 ### 6. Report
 ```markdown
@@ -131,7 +125,6 @@ The command preamble holds the shared failure rules. What is this command's own:
 ## Rules
 What is this command's own:
 - **One task at a time.** Do not execute the whole roadmap.
-- **No answerer, no gates.** The plan review and the code review each use one reviewer, on sonnet.
+- **No answerer, no gates.** The plan review and the code review each use one reviewer, on its default model.
 - **One question, at the end** — plus the approval of a task you picked from a roadmap. The only other `AskUserQuestion` call is Stage 4's end-to-end offer. No verify run before it touches an e2e suite.
-- **Tests before code, and the coder never touches them.** A test changes only by a `revised` ruling. Only an empty test plan skips the test stages.
 - **Approval is required only when you picked the task from a roadmap.**

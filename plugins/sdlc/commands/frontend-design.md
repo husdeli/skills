@@ -1,5 +1,5 @@
 ---
-description: "Agrees the look of a screen before it is built, by publishing a static mockup as an Artifact and iterating until sign-off. Use when the user asks to design a screen, component, or flow."
+description: "Agrees the look of a screen before it is built, by publishing a static mockup as an Artifact and iterating until sign-off. Use when the user asks for a mockup, or how a screen, component, or flow should look."
 argument-hint: "[screen, component, or flow to design]"
 ---
 

@@ -53,10 +53,7 @@ yet — except a ticket a person returned to the backlog, which keeps the worklo
   reference.
 - **An empty bucket may be absent.** Create it the first time a ticket moves into it.
 
-**A framework root on an older shape keeps its tickets where they are.** `tickets/todo/`,
-`tickets/in-progress/`, and `tickets/done/` are read as the three buckets, and a flat `tickets/`
-folder as a board whose status property alone carries the state. Never build the buckets around
-tickets already in flight; name the setup entry point as the way to migrate.
+**An older board or roadmap is read as it is**, as [the rare cases](./references/rare-cases.md) say.
 
 ## The ticket
 
@@ -101,7 +98,7 @@ related:
 | --- | --- |
 | `feature` | Required. A link to the feature note of the feature the ticket delivers. That note's `code` is the `<CODE>` the ticket's name starts with; a ticket whose `feature` and name disagree is not a valid ticket. |
 | `status` | Required. Where the work stands; see [States and transitions](#states-and-transitions). |
-| `priority` | Required. `Critical`, `High`, `Medium`, or `Low`. The roadmap sorts by it, so roadmap order is priority order. |
+| `priority` | Required. `Critical`, `High`, `Medium`, or `Low`. The roadmap sorts by it, so roadmap order is priority order. A ticket without one reads as `Medium`: write that into the ticket and its row the next time either is touched, and report that it was assumed. |
 | `repositories` | The registry codes of the work roots the ticket is built in: `[api]`. Empty until it is known — the run fills it with the `repo-resolver` agent before the ticket starts. `sdlc-structure` holds the rule. |
 | `depends_on` | Required. The IDs of every ticket this one cannot start without, as bare IDs. `[]` when there are none. |
 | `assigned` | The agent that works on the ticket now, or is planned to, by its name: `coding-2`. See [Who holds the ticket](#who-holds-the-ticket). |
@@ -155,20 +152,9 @@ new ticket names the change.
 builds it instead of a done worklog burying it. `board.py follow-up` writes it, as `agent-pipeline`
 says; never by hand.
 
-- **It is named `<CODE>-<NNN>-review-follow-ups.md`**, numbered like any ticket of the epic, and
-  titled *Review follow-ups*. It sits in `backlog/` with `priority: Low`, `depends_on: []`, the
-  finished ticket's `feature` and `repositories`, and `follows_up` naming every ticket it carries
-  issues from.
-- **Each issue is one acceptance criterion**: its title, its file and line, the problem, the
-  suggested fix, and the ticket, review focus, and reason it was left. It is the one kind of ticket
-  that names files, because each issue was raised on code that exists.
-- **Leftovers gather in one ticket.** They append to the epic's follow-up ticket while it sits in
-  `backlog/`, unclaimed or claimed by the run filing them. Once a run starts it, or another run
-  claims it, the next leftovers open a new one.
-- **`Low` and numbered last, it sorts to the bottom of its epic**, so a roadmap run builds it after
-  the feature's other tickets, when no later ticket will move the code it names.
-- **It is planned and built like any ticket.** An issue whose code has changed or gone is met by the
-  plan saying so. Its own leftovers are never filed again; they stay in its closing worklog entry.
+It is a `Low` ticket in `backlog/`, planned and built like any other, and its own leftovers are never
+filed again. [The review follow-up ticket](./references/review-follow-up.md) holds its name, its
+properties, and when a new one opens.
 
 ### What blocks a ticket
 
@@ -237,12 +223,8 @@ it, and `claimed` may be set at any status except `done`.
 board lock, `<framework root>/.runs/.board.lock`, so a claim and its read-back are one step no other
 run can interleave with. A claim edited by hand bypasses the lock and reopens the race.
 
-**A run that dies without exiting** — a crash, a closed laptop — leaves its claims behind.
-`run-roadmap.sh` stops its own dead tickets itself. For any other, `board.py recover` treats a claim
-as dead when its `claimedAt`, and the heartbeat a launcher keeps in `.runs/.live/<run>`, are both
-older than `--stale-hours` (24 by default): it stops that run's in-flight tickets as `blocked`, with
-a `blocked_by` line saying so, and releases its other claims. A claim with no `claimedAt` is never
-treated as dead; a person removes it.
+**A run that dies without exiting leaves its claims behind.** `board.py recover` clears them, as [the rare
+cases](./references/rare-cases.md) say.
 
 ## Every ticket belongs to an epic, and every epic delivers one feature
 
@@ -371,11 +353,6 @@ ticket has to do, rewrite that ticket and its row. When it constrains every rema
 epic, add one `**Note**:` line under the epic's sentence, and delete it as soon as it no longer
 applies.
 
-**An older roadmap may hold finished rows or a `###` detail section per task.** Read it as it is,
-and name the setup entry point as the way to clean it up. **A ticket with no `priority`** reads as
-`Medium`; write that value into the ticket and the row the next time either is touched, and say in
-the report that the priority was assumed.
-
 ## The board script does the counting
 
 The rules above are mechanical, and a run that applies them by hand reads every ticket and every
@@ -404,7 +381,7 @@ python3 "$board" follow-up --ticket <ID> --run <claim> [--claim] < leftovers.jso
   and criteria, and correct a row that disagrees with it, as above.
 - **`claim` is all or nothing.** When it reads back another run's claim, it removes what it wrote,
   and the run drops the ticket or the cluster and picks again.
-- **`feature-tests` reads the test records** described in the worklog section below, leaves out the
+- **`feature-tests` reads the test records** the worklog holds, leaves out the
   end-to-end cases, and returns one command per distinct command. With `--work-root`, a case built in
   another work root, or whose file that tree does not hold, comes back under `skipped`, never as
   passed. A work root with no registry code is passed as its bare path. An older entry with no record comes back under `unparsed`: read that entry by hand.
@@ -417,51 +394,9 @@ ticket's bucket, moving with it. The ticket says what to build. The worklog says
 while it was built: which approach won, what the review sent back, what the verification found, what
 a fix changed. None of that survives anywhere else.
 
-**Create it in the step that starts the ticket**, from [the worklog
-template](./assets/worklog-template.md). A resumed ticket keeps its worklog, and the entry is
-appended. **Never delete it**: the finished ticket and its worklog together are the record.
-
-**One entry per stage that landed**, appended at the end of the file:
-
-```markdown
-## 2026-10-09 14:12 — coding · implement
-
-- Put the retry in the HTTP wrapper, not in each caller — the policy is inherited, not repeated.
-- Left the cache out, which the plan left open: the endpoint already sits behind the CDN.
-```
-
-The header carries the local date and time, the role whose work it records, and the stage. The run's
-own entries name the orchestrator's claim: `orchestrate-2 · start`, `orchestrate-2 · done`.
-
-- **Decisions and outcomes only** — what was chosen, and what it beat. One line each.
-- **The opening entry names the ticket, the work root with the evidence that settled it, and the
-  end-to-end decision.** The ticket's `repositories` says where it was built; this entry says why.
-  `sdlc-structure` holds how the work root is resolved.
-- **Only what a later reader cannot get elsewhere.** Never the plan in full, never code, never a
-  restatement of the ticket, and never pasted command output — name the command and its result.
-- **A stage that decided nothing still gets one line**: what ran, and what came back.
-- **Never rewrite or delete an earlier entry.** A decision that turns out wrong becomes a new entry
-  that says so.
-
-**A `test-writer · tests` entry ends with its test record**, the one block of data a worklog holds,
-because the feature's later tickets run their tests from it. Copy `testFiles`, `command`,
-`e2eCommand`, and each case's `id`, `file`, and `command` from the test writer's block; add the work
-root's registry code, or `""` with no registry, and each case's `type` from the test plan:
-
-````markdown
-## 2026-10-09 13:40 — test-writer · tests
-
-- One unit case, on the add path the cart had no test for.
-
-```json
-{"workRoot": "acme-api", "testFiles": {"created": ["src/cart.test.ts"], "modified": [], "deleted": []},
- "command": "bun test src/cart.test.ts", "e2eCommand": "",
- "cases": [{"id": "T1", "file": "src/cart.test.ts", "command": "bun test src/cart.test.ts -t adds", "type": "unit"}]}
-```
-````
-
-A later entry overrides an earlier case with the same `id`, and a file it lists under `deleted` drops
-every case in it.
+Create it in the step that starts the ticket, append one entry per stage that landed, and **never delete
+it**. **Read [the worklog's entries](./references/worklog.md) before you write one**: it holds the header,
+what an entry says, and the test record a `test-writer · tests` entry ends with.
 
 ## The orchestrator is the only writer
 
@@ -530,11 +465,7 @@ Never mark a stopped ticket `done`, and never delete its roadmap row on this pat
 
 ### Returning a ticket to the backlog
 
-**Only a person returns a ticket to `backlog`**, when work on it stops and nobody should resume it
-yet. In one step: **`status`** → `backlog`, remove `assigned`, `claimed`, and `blocked_by`,
-**`updatedAt`** → now, move the ticket to `work/backlog/`, set the row to `⬜ **Pending**`, and
-append a worklog entry saying why. The worklog moves with the ticket and is never deleted, so it is
-the one worklog `backlog/` may hold; the next run that starts the ticket appends to it.
+**Only a person returns a ticket to `backlog`.** [The rare cases](./references/rare-cases.md) hold the step.
 
 ## Usage
 

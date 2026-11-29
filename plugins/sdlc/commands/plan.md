@@ -59,9 +59,11 @@ Plan **one request per run.** When the request is really several unrelated featu
 
 ### 2. Check the documents exist
 
+This stage only reads. Nothing is written before the Stage 4 approval, so a missing file is recorded here and created in Stage 5.
+
 - **No project, and no product docs at the repository root** → name `/setup` and stop. Planning into a product with no PRD invents the product instead of extending it.
-- **The project exists but one document is missing** → create that one file with the stub headings `/setup` writes, then continue. A missing PRD is created the same way.
-- **The PRD is a stub, or was just created**, with the placeholder lines unfilled → fill only the sections this request touches, and name `/prd` in your report as the way to write the rest. Do not invent a whole product around one request.
+- **The project exists but one document is missing** → note it, so the Stage 4 proposal lists it as created from the stub headings `/setup` writes. A missing PRD is handled the same way.
+- **The PRD is missing, or is a stub with its placeholder lines unfilled** → the Stage 4 proposal says which sections this request will fill, Stage 5 fills only those, and the report names `/prd` as the way to write the rest. Do not invent a whole product around one request.
 
 ### 3. Interview, and read the documents while it runs
 
@@ -132,7 +134,7 @@ Wait for approval. Adjust and re-present as many times as the user asks.
 
 ### 5. Write the documents
 
-In this order, so each document takes its vocabulary from the one before it. Each skill named
+First create each file Stage 2 noted as missing, from the stub headings `/setup` writes. Then write in this order, so each document takes its vocabulary from the one before it. Each skill named
 below is namespaced here (`sdlc:prd-doc`, `sdlc:design-doc`, `sdlc:ticket-board`) — load it before you
 write the document it governs, and follow it. Do not restate its rules from memory.
 
