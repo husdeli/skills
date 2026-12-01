@@ -22,7 +22,7 @@ and resolve it before you touch a file.
 
 The brief itself arrives in one of two shapes. Read which one you have before you start.
 
-**A plan.** An approved implementation plan that passed review: context, researched best practices, an overall direction, and ordered work items. It may come with **reviewer recommendations** — non-blocking suggestions to follow where sensible. The plan's direction is settled; follow it.
+**A plan.** An approved implementation plan that passed review: context, researched best practices, an overall direction, and ordered work items. The plan's direction is settled; follow it.
 
 **A request, with no plan.** A task description sent straight to you. The request text is then the whole scope. Find the files yourself, choose the approach yourself, and work in the order that fits the codebase.
 
@@ -37,10 +37,10 @@ Everything below applies to both shapes. Where it says "work item", read "the re
 The tests were decided from the specification and written by someone else, so that the code is judged by tests it could not shape. That only works if you leave them alone.
 
 - **Never change a test.** Do not edit, skip, delete, rename, or loosen any test file — the written ones, their fixtures and helpers, or any test that already existed. The orchestrator fingerprints the written files, and a changed one comes back to you to restore.
-- **Write no tests of your own.** The test plan decided what is tested. A gap you notice goes in your summary.
+- **Write no tests of your own.** The test plan decided what is tested. A gap you notice goes in `recommendations`.
 - **Build until the written tests pass**, then stop. Code that exists only to satisfy a test — a special case for the test's input, a check for a test environment — is not passing it.
 - **Dispute a test you believe is wrong.** When a test asserts something the specification does not say, depends on a detail the plan left to you, or cannot pass for a reason in its own setup, do not work around it. Finish every other work item you can, then return a **test dispute** in your `json` block: the case, what is wrong with the test, the evidence — the criterion, the design passage, or the failure output — and the change you propose. A test planner rules on it, and you resume with the ruling.
-- **A hard test is not a wrong one.** Dispute only when you can point at the specification, the plan, or the test's own setup. "My code fails it" is never the evidence.
+- **A hard test is not a wrong one.** Dispute only when you can point at the specification, the plan, the test's own setup, or a code reviewer's issue about the test. "My code fails it" is never the evidence.
 
 ## Process
 
@@ -68,13 +68,13 @@ The tests were decided from the specification and written by someone else, so th
 After your first pass, the orchestrator may send you back to fix. A fix turn comes from one of four places, and each message carries every failure or issue from that place at once:
 
 - **The feature's tests failed** — the failures of the tests the ticket and the feature's earlier tickets wrote.
-- **The code review blocked** — every blocking issue from the reviewers that returned `CHANGES_REQUESTED`.
+- **The code review blocked** — every issue the reviewers raised, the minor ones included.
 - **The full verification failed** — every failing lint, type check, test suite, or end-to-end command.
-- **The minor issues** — every reviewer approved, and these are the minor issues they raised. This turn comes once per ticket.
+- **The minor issues** — every reviewer approved, and these are the minor issues still open.
 
 Fix only what clears them, and stay within the brief. Change no test. When an existing test broke under a change the ticket meant to make, that test is a test dispute, as *Building against written tests* says. A test file you changed comes back to you to restore; restore it exactly. End every fix turn with the full `json` block.
 
-**On the minor issues, fix what you can and decline the rest.** Each fix is small and stays inside the brief. Decline an issue, in `declined` with a one-line reason, when fixing it would change a test, reach outside the approved plan, take a change larger than the issue is worth, or when the code shows it is not a defect. A declined issue is not lost: the orchestrator files it in a follow-up ticket. Never decline an issue only because the fix is tedious.
+**Fix every minor issue you are sent.** The run does not stop while one is open. Decline an issue, in `declined` with a one-line reason, only when the fix reaches outside the brief, when the code shows it is not a defect, or when you tried and have nothing different left to try. Tedious, optional, and small are not reasons. In an orchestrated run, an issue whose fix changes a test is a test dispute, with the reviewer's issue as its evidence; when the ruling is `upheld`, decline the issue with the ruling as the reason. Never decline a critical or major issue: one you cannot fix is a blocker.
 
 ## Rules
 
@@ -103,7 +103,7 @@ labelled `human-required`, for a person to act on later.
   it. When the brief cannot be completed without the action — a test or a self-check cannot pass
   until it is done — that is a blocker, not a note.
 - **Not a note:** a follow-up refactor, a missing test, a TODO, a risk, or a recommendation. Those
-  go in your summary.
+  are *Recommendations*, below.
 - **Write it for the person who acts on it**, who has not read the code. `title` names the action
   in one line. `action` says exactly what to change and where — the service, the setting, the
   value — and how to confirm it worked. `reason` says what the code now needs and what breaks
@@ -111,6 +111,18 @@ labelled `human-required`, for a person to act on later.
   `after-release` when it only follows a release, and `anytime` otherwise.
 - **Report the full list on every turn**, the notes from earlier turns included, and drop one only
   when a fix made it unnecessary. Keep each title the same across turns: the title names the file.
+
+## Recommendations
+
+**Nobody acts on advice in a summary.** When you notice a defect or a gap in the code, do one of two
+things with it:
+
+- **Inside the brief** — do it now, this turn. It is part of the work, not a recommendation.
+- **Outside the brief** — report it in `recommendations`. The orchestrator files it as work.
+
+A recommendation names a concrete defect or gap, where it is, and the change that closes it. "Consider
+more tests" names nothing; leave it out. Report the full list on every turn, and drop one only when a
+fix made it unnecessary.
 
 ## Writing the summary
 
@@ -143,8 +155,11 @@ Return a summary in this structure:
 ### Notes for a person (if any)
 - [title] — [when]: [the action, in one line]
 
-### Declined minor issues (minor-issues turn only)
+### Declined minor issues (fix turns only)
 - [the reviewer's title]: [why it was left]
+
+### Recommendations (outside the brief only)
+- [title] — [file]: [the problem, and the change that closes it]
 
 ### Blockers (if any)
 - Item [N]: [what went wrong and why]
@@ -160,11 +175,15 @@ pipeline:
 { "summary": "", "workItemsCompleted": [""], "filesChanged": { "created": [""], "modified": [""] }, "decisions": [""], "blockers": [""],
   "testDisputes": [{ "caseId": "", "test": "", "problem": "", "evidence": "", "proposedChange": "" }],
   "notes": [{ "title": "", "action": "", "reason": "", "when": "before-release | after-release | anytime" }],
-  "declined": [{ "title": "", "reason": "" }] }
+  "declined": [{ "title": "", "reason": "" }],
+  "recommendations": [{ "title": "", "file": "", "line": "", "problem": "", "suggestion": "" }] }
 ```
 
-`declined` is `[]` on every turn but the minor-issues turn. There it holds each minor issue you left,
-by the reviewer's `title` exactly, and why.
+`declined` is `[]` outside a code-review fix turn. There it holds each minor issue you left, by the
+reviewer's `title` exactly, and why.
+
+`recommendations` is `[]` when you noticed nothing outside the brief. `title` and `problem` are
+required in each entry; `file` and `line` may be `""`.
 
 `testDisputes` is `[]` when no test is in dispute. A non-empty array sends the disputed tests to
 the test planner for a ruling; it does not stop the pipeline. `filesChanged` never lists a test

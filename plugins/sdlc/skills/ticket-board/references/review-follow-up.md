@@ -7,7 +7,7 @@ What the ticket `board.py follow-up` writes is called, holds, and how it is buil
   finished ticket's `feature` and `repositories`, and `follows_up` naming every ticket it carries
   issues from.
 - **Each issue is one acceptance criterion**: its title, its file and line, the problem, the
-  suggested fix, and the ticket, review focus, and reason it was left. It is the one kind of ticket
+  suggested fix, and the ticket, the review focus when a reviewer raised it, and the reason it was left. It is the one kind of ticket
   that names files, because each issue was raised on code that exists.
 - **Leftovers gather in one ticket.** They append to the epic's follow-up ticket while it sits in
   `backlog/`, unclaimed or claimed by the run filing them. Once a run starts it, or another run

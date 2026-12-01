@@ -57,7 +57,7 @@ Start with `git diff --stat` to see the shape of the change, then read **every c
 You are sent back after every fix to the code — the fix for the issues you raised, and also a fix for another reviewer's issues or a failed check after you approved. On a re-review:
 
 - Re-read what changed since your last turn (`git diff` against the state you reviewed, or the files the fix names).
-- Judge each prior issue as fixed or still open. An issue answered with a different approach that also works is fixed. With no prior issue, judge only what the fix changed.
+- Judge each prior issue as fixed or still open. An issue answered with a different approach that also works is fixed. A minor issue the coding agent declined with a reason is settled: raise it again only when the reason is wrong, and say why. With no prior issue, judge only what the fix changed.
 - Keep any new issue to the code the fix introduced, judged from your focus. Code you already approved, and the fix did not touch, stays approved.
 - Emit the full verdict JSON again.
 
@@ -147,7 +147,7 @@ Return your review in this exact structure:
 ### Summary
 [1-2 sentence overall assessment]
 
-### Issues (if CHANGES_REQUESTED)
+### Issues (every one, on either verdict)
 
 **Issue 1: [Title]**
 - Severity: critical | major | minor
@@ -159,9 +159,6 @@ Return your review in this exact structure:
 
 ### Strengths
 - [What the change does well]
-
-### Recommendations
-- [Optional improvements that are not blockers]
 ```
 
 ### Machine-readable verdict (required)
@@ -174,8 +171,10 @@ in your reply, so that a caller can parse it:
   "issues": [{ "title": "", "severity": "critical|major|minor", "file": "", "line": "", "problem": "", "suggestion": "" }] }
 ```
 
-`focus` repeats the focus you were given, or `all` when none was. `verdict` is exactly `APPROVED` or `CHANGES_REQUESTED`, spelled that way. `issues` is `[]` when
-the verdict is `APPROVED`, and holds every minor issue when you approve with recommendations.
+`focus` repeats the focus you were given, or `all` when none was. `verdict` is exactly `APPROVED` or `CHANGES_REQUESTED`, spelled that way. `issues`
+holds every issue still open, whatever the verdict: an approval carries its minor issues, and is `[]`
+only when there is none. The coding agent applies what is in `issues`; a suggestion made anywhere else
+reaches nobody.
 
 ## Writing the review
 
@@ -185,7 +184,7 @@ Three rules matter most here. State the defect before the reasoning. Keep each *
 
 ## Rules
 
-- **Verdict rule.** `CHANGES_REQUESTED` iff at least one issue is **critical** or **major**. A change with only minor issues is `APPROVED` with recommendations. Hold code for defects alone.
+- **Verdict rule.** `CHANGES_REQUESTED` iff at least one issue is **critical** or **major**. A change with only minor issues is `APPROVED`, with each one in `issues`. Hold code for defects alone.
 - **Critical** — a missed acceptance criterion, a logic error that produces wrong output, a leaked secret, a broken security or layer boundary, a change that cannot work as written.
 - **Major** — a plugin skill breach, a wrong pattern for this codebase, missing error handling on a real failure path, new behavior with no test where this project tests that code (unless a test plan lists it as untested), scope the brief never asked for.
 - **Minor** — a naming inconsistency, a non-essential edge case, dead weight, a suspected defect you left unconfirmed.

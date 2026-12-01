@@ -9,12 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Agents' recommendations are applied before a run stops**, instead of only being reported.
+  - A plan approved with minor issues goes back to the planner, which applies each one or declines it
+    with a reason. Those issues were never in the reviewer's block, so no agent received them.
+  - The minor-fix pass repeats until every minor issue is fixed or declined, and a fix cycle for
+    blocking issues carries the minor ones. It ran once, and filed what the re-review raised. "Larger
+    than it is worth" is no longer a reason to decline, and an issue in a test becomes a test dispute.
+  - The coding agent reports what it noticed outside the brief in a new `recommendations` field, which
+    is filed in the review follow-up ticket. It used to stay in the summary.
+  - Both reviewers put every issue in `issues`, on either verdict; their separate *Recommendations*
+    section is gone.
+  - `/code` applies a recommendation that is inside the request.
+
 - **`/orchestrate-quick` runs the end-to-end cases the test writer wrote without asking.** The question,
   with its **No**, is asked only when none were written. It also accepts a ticket ID, which
   `/whats-next` already offered.
 - **`/plan` writes nothing before the breakdown is approved.** Stage 2 notes a missing document, and
   Stage 5 creates it.
-- **`/review` goes to the fix stage only on an explicit ask**, and records a ticket's review either way.
+- **`/review` records a ticket's review** whether or not the fix stage ran.
 - **`/whats-next` puts a blocked ticket in the bucket its test names**, and no longer says
   `/orchestrate` continues a ticket another run holds.
 - **`/orchestrate` offers the first four candidates**, whatever the count.
@@ -27,6 +39,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`/review` has the coding agent apply every issue by default**, the minor ones included, and
+  re-reviews until it approves. `report` keeps it read-only. It also changes nothing when the reviewed
+  code is not checked out, or when another run is building in the checkout. It commits nothing.
 - **The three orchestrators share one copy** of where the documents and the code sit and how the
   roadmap is read, in the command preamble.
 - **An agent's definition is the one place its model is named.** A spawn passes `model` only to

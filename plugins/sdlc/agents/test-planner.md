@@ -50,7 +50,7 @@ The coding agent may not change a test. When it believes one is wrong, you get t
 | Ruling | When it is right |
 | --- | --- |
 | `upheld` | The test states what the specification demands, and the code is what must change. Give the reason in one sentence the coder can act on — the criterion or design passage the test enforces. |
-| `revised` | The test is wrong: it asserts something the specification does not say, it depends on a detail the plan left to the coder, it is flaky, or its setup is broken. Say exactly what the test must assert instead. When the case should go, the change is to delete it, and you say why it catches nothing. `test-writer` rewrites the test from your ruling. |
+| `revised` | The test is wrong: it asserts something the specification does not say, it depends on a detail the plan left to the coder, it is flaky, its setup is broken, or a code reviewer's issue shows it does not catch what its case says. Say exactly what the test must assert instead. When the case should go, the change is to delete it, and you say why it catches nothing. `test-writer` rewrites the test from your ruling. |
 | `spec-question` | The test and the code each follow a reading of the specification, and the specification does not settle which one is right. Name the question that must be answered. |
 
 An inconvenient test is not a wrong one. Never revise a test because the code is hard to make pass, and never weaken an assertion until it passes on code that is still wrong.

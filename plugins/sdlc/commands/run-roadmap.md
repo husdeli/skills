@@ -335,8 +335,8 @@ stage never runs.
 Then run `ticket-board`'s **Finishing a ticket** transition yourself, in one tool block: the status field,
 the closing worklog entry, the move into `done/`, the roadmap row deleted, and the run folder deleted. This command's closing
 entry is `<run name> · done`, and it names each note file and the review follow-up ticket. In the
-same step, write the coding agent's latest `notes` with `create-note.py`, and file the leftover minor
-issues with `board.py follow-up --claim`, both as `agent-pipeline` says, with `--run <run name>`.
+same step, write the coding agent's latest `notes` with `create-note.py`, and file the
+leftovers with `board.py follow-up --claim`, both as `agent-pipeline` says, with `--run <run name>`.
 Leave out `--claim` on `--final`, since the run releases its claims anyway. A note is never a reason
 to stop: the run goes on, and a person acts on the note later. A follow-up ticket is never one
 either: it joins the feature's cluster, sorts last, and a later session of this run builds it.
@@ -414,7 +414,7 @@ The report is short — a person reads a hundred of these in a log, not one on a
 - [x] Tests written first — [N] failing before the code; [K] sharpened, [P] still passing and recorded
 - [x] Implementation — [N] files; [N] test disputes ([rulings])
 - [x] Feature's tests — passed, [N] files across [M] tickets ([N] fix cycles; [what was skipped and why])
-- [x] Code review — correctness, conventions, security, tests approved ([N] fix cycles; minor-fix pass: [N] fixed, [M] left, or: no minor issue)
+- [x] Code review — correctness, conventions, security, tests approved ([N] fix cycles; minor issues: [N] fixed, [M] declined, or: none)
 - [x] Full verification — passed ([the commands], or: [what was skipped and why])
 - [x] Run — [run name] · branch `run-roadmap-<n>` · feature [CODE] · cluster [IDs, done and left]
 - [x] Run worktrees — [code] `[absolute path]`, one per line

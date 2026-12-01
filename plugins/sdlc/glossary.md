@@ -128,7 +128,7 @@ A ticket a run may pick: unclaimed, and either in `backlog/` with every dependen
 
 ## Review follow-up ticket
 
-The one open ticket per epic that carries the minor code-review issues finished tickets left behind, one acceptance criterion each. `board.py follow-up` writes it as `<CODE>-<NNN>-review-follow-ups.md`, `Low` priority, in `backlog/`, so the roadmap builds it like any other ticket and the issues are not lost in a done worklog. Its own leftovers are never filed again.
+The one open ticket per epic that carries the minor code-review issues finished tickets could not apply and the recommendations outside their plans, one acceptance criterion each. `board.py follow-up` writes it as `<CODE>-<NNN>-review-follow-ups.md`, `Low` priority, in `backlog/`, so the roadmap builds it like any other ticket and the issues are not lost in a done worklog. Its own leftovers are never filed again.
 
 ## Roadmap
 

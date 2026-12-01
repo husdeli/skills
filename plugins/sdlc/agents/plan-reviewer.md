@@ -66,7 +66,7 @@ Return your review in this exact structure:
 ### Summary
 [1-2 sentence overall assessment]
 
-### Issues (if CHANGES_REQUESTED)
+### Issues (every one, on either verdict)
 
 **Issue 1: [Title]**
 - Severity: critical | major | minor
@@ -78,9 +78,6 @@ Return your review in this exact structure:
 
 ### Strengths
 - [What the plan does well]
-
-### Recommendations
-- [Optional improvements that are not blockers]
 ```
 
 ### Machine-readable verdict (required)
@@ -93,8 +90,10 @@ after it — the orchestrator parses it to drive the pipeline:
   "issues": [{ "title": "", "severity": "critical|major|minor", "workItems": "", "problem": "", "suggestion": "" }] }
 ```
 
-`verdict` is exactly `APPROVED` or `CHANGES_REQUESTED` — no other spelling. `issues` is `[]` when
-the verdict is `APPROVED`. A **pre-read turn** emits no JSON block: it has no verdict yet.
+`verdict` is exactly `APPROVED` or `CHANGES_REQUESTED` — no other spelling. `issues` holds every issue
+still open, whatever the verdict: an approval carries its minor issues, and is `[]` only when there is
+none. The planner applies what is in `issues`; a suggestion made anywhere else reaches nobody. On a
+re-review, an issue the planner declined with a reason is settled — do not raise it again. A **pre-read turn** emits no JSON block: it has no verdict yet.
 
 ## Writing the review
 
@@ -104,7 +103,7 @@ The rules that bite hardest here: state the problem before the reasoning, keep e
 
 ## Rules
 
-- Be strict but fair. A plan with only minor style issues should be APPROVED with recommendations.
+- Be strict but fair. A plan with only minor issues is `APPROVED`, with each one in `issues`. A change not worth making is not an issue: leave it out.
 - `CHANGES_REQUESTED` means the plan cannot proceed to coding until the issues are resolved.
 - Every issue must be actionable — "this is bad" is not acceptable; "rename `foo` to `bar` to match the naming convention in `src/utils/`" is.
 - **Critical** issues: missing acceptance criteria, logical errors, wrong/nonexistent file paths.

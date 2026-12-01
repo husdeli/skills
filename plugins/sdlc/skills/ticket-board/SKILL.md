@@ -111,7 +111,7 @@ related:
 | `tokens` | How many tokens they spent, input and output together. |
 | `cost` | What those tokens cost, in US dollars to two decimal places, at the price of the model that spent them. |
 | `related` | The design docs the ticket builds. Never the feature or a dependency again — each has its own property. |
-| `follows_up` | On a [review follow-up ticket](#the-review-follow-up-ticket) only: the IDs of the finished tickets whose leftover review issues it carries. Absent on every other ticket. |
+| `follows_up` | On a [review follow-up ticket](#the-review-follow-up-ticket) only: the IDs of the finished tickets whose leftovers it carries. Absent on every other ticket. |
 
 **Both times are local date and time, `YYYY-MM-DDTHH:mm`**, the form Obsidian reads as a
 date-and-time property. Read the clock with `date "+%Y-%m-%dT%H:%M"`; never guess it.
@@ -148,7 +148,7 @@ new ticket names the change.
 
 ### The review follow-up ticket
 
-**A minor review issue a run left open goes into its epic's review follow-up ticket**, so the roadmap
+**A minor review issue a run could not apply, and a recommendation outside its plan, go into its epic's review follow-up ticket**, so the roadmap
 builds it instead of a done worklog burying it. `board.py follow-up` writes it, as `agent-pipeline`
 says; never by hand.
 
@@ -373,7 +373,7 @@ python3 "$board" stop --run <claim> --blocked-by "<line>" [--release-rest] [<ID>
 python3 "$board" recover [--stale-hours 24] [--dry-run]  # stop or release the claims of dead runs
 python3 "$board" feature-tests --ticket <ID> [--work-root <code>=<path>]
 python3 "$board" follow-up --ticket <ID> --run <claim> [--claim] < leftovers.json
-                                                       # file leftover minor review issues in the
+                                                       # file leftover issues and advice in the
                                                        # epic's review follow-up ticket
 ```
 
@@ -441,8 +441,8 @@ Only when every check passed and the code review returned `APPROVED`. In one ste
 1. **`status`** → `done`, and remove **`assigned`** and **`claimed`**. **`updatedAt`** → now.
 2. **Usage** → add the run's totals to `timing`, `tokens`, and `cost`.
 3. **Move** the ticket and its worklog into `work/done/`.
-4. **Worklog** → the closing entry: what shipped, and the review follow-up ticket the leftover minor
-   issues were filed in, with how many — or each leftover in full when they could not be filed.
+4. **Worklog** → the closing entry: what shipped, and the review follow-up ticket the leftovers
+   were filed in, with how many — or each leftover in full when they could not be filed.
 5. **Roadmap** → delete the row, by the four steps above.
 6. **Carry corrections forward** — rewrite every remaining ticket this work proved wrong. Write
    nothing about the ticket you just finished.

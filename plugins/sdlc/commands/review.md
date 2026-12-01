@@ -1,11 +1,11 @@
 ---
-description: "Reviews existing code (the working tree, a branch, a ticket, or files) with the code-reviewer agent; `fix` hands blocking issues to the coding agent. Use when the user asks for a code review."
-argument-hint: "[what to review — nothing, a path, a branch, a ticket ID] [fix]"
+description: "Reviews existing code (the working tree, a branch, a ticket, or files) with the code-reviewer agent; the coding agent applies every issue, or none with `report`. Use when the user asks for a code review."
+argument-hint: "[what to review — nothing, a path, a branch, a ticket ID] [report]"
 ---
 
 # Review
 
-Hand the target below to the **`code-reviewer` agent** and report its verdict. The agent reads the code and reaches the verdict; you resolve the target, spawn it, and relay what it found.
+Hand the target below to the **`code-reviewer` agent**, report its verdict, and have the **`coding` agent** apply every issue it raised. The reviewer reaches the verdict and the coding agent changes the code; you resolve the target, spawn them, and relay what they found and did.
 
 Target: $ARGUMENTS
 
@@ -21,7 +21,7 @@ The reviewer reads the code itself and loads the plugin's skills itself — `cle
 
 ### 1. Resolve the target
 
-`$ARGUMENTS` may name what to review, may end with the word `fix`, and may be empty. Strip `fix` first and keep it as a flag — see Stage 4.
+`$ARGUMENTS` may name what to review, may end with the word `report` or `fix`, and may be empty. Strip that word first. `report` is a flag: review and change no code, see Stage 4. `fix` is the default and changes nothing. A user who asks in words for a read only, such as "just look" or "don't change anything", sets the `report` flag too.
 
 - **Nothing given** → review the uncommitted changes. Run `git -C <work root> status --porcelain` yourself: when the tree is dirty, the target is the working tree against `HEAD`, untracked files included. When it is clean, the target is this branch against the default branch, and say in one line which comparison you chose.
 - **A path** (a file or a directory) → review those files as they stand.
@@ -30,7 +30,7 @@ The reviewer reads the code itself and loads the plugin's skills itself — `cle
 
 Derive acceptance criteria from the ticket when there is one. Otherwise take them from the change itself — the commit messages and the code — and state in one line what you took them to be.
 
-Say what you are about to review in one line, then review it. Go straight to it: reading code changes nothing and needs no approval. Only the fix in Stage 4 changes code, and it runs only on an explicit ask.
+Say what you are about to review in one line, then review it. Go straight to it. In the same line, say whether the coding agent will apply what the review finds.
 
 ### 2. Spawn the code reviewer
 
@@ -48,7 +48,7 @@ It ends its turn with one `json` block, its shape in the agent definition. Act o
 
 - `human_required` — nothing returned → report that the agent returned no usable result, and stop.
 - `APPROVED` with an empty `issues` list → report the approval, then Stage 5.
-- `APPROVED` with minor issues, or `CHANGES_REQUESTED` → report them, then Stage 4 when `$ARGUMENTS` ended with `fix` or the user asks for the fix, and Stage 5 either way.
+- `APPROVED` with minor issues, or `CHANGES_REQUESTED` → report them, then Stage 4, then Stage 5.
 
 ### 3. Report
 
@@ -73,26 +73,34 @@ Drop a section that is empty. A `CHANGES_REQUESTED` verdict leads the first line
 
 This command runs **no verification**. Nobody ran the tests, the lint, or the typecheck here. Say so in the last line whenever you report on code that skipped a verify stage, and name `/orchestrate-quick` as the way to get the full gate.
 
-### 4. Fix, only when asked
+### 4. The coding agent applies the issues
 
-When `$ARGUMENTS` ended with `fix`, or the user asks after the report, hand the blocking issues to the coding agent:
+Hand **every** issue, the minor ones included, to the coding agent, and ask for no approval. **Change no code, and go to Stage 5, when one of these is true**:
+
+- The `report` flag is set.
+- The reviewed code is not what is checked out in the work root: another branch, or a commit or range that does not end at `HEAD`. Never switch branches to apply a fix. Name the checkout that would let it run.
+- Another run is building there: the ticket under review carries a `claimed` value, or another claimed ticket's worklog names this checkout.
+
+Say in the report which one held, and that the issues are not applied. A later ask from the user runs this stage, except while another run holds the checkout.
 
 ```
 Agent(subagent_type: "sdlc:coding",
-      prompt: the blocking issues, each with its file, line, problem, and suggestion
-              + "Fix ONLY these issues, and leave every other behavior exactly as it is.")
+      prompt: every issue, each with its severity, file, line, problem, and suggestion
+              + the work root + the review target + the acceptance criteria
+              + "Fix ONLY these issues, and leave every other behavior exactly as it is. Decline a
+                 minor one only for a reason your definition allows, in declined.")
 ```
 
-Then re-review by resuming the **same** reviewer: `SendMessage(reviewerId, "Re-review the fix below; judge each prior issue as fixed or still open." + the coding agent's summary)`. Repeat until it returns `APPROVED`. When the fix is stuck, as `agent-pipeline` defines it, that is `human_required`: report what is left and stop.
+Nothing returned, or non-empty `blockers`, is `human_required`: report it and stop. Otherwise re-review by resuming the **same** reviewer: `SendMessage(reviewerId, "Re-review the fix below; judge each prior issue as fixed or still open." + the coding agent's summary + declined)`. Repeat until it returns `APPROVED` with no minor issue open but the declined ones. Report each declined issue with its reason, and each of the agent's `recommendations`. When the fix is stuck, as `agent-pipeline` defines it, that is `human_required`: report what is left and stop.
 
 **Write the notes the coding agent reported**, when its latest block carries any. A note is not the board, so this command writes it: run `create-note.py` as `agent-pipeline` says, with `--run review`, and `--ticket` when the target was a ticket, else `--feature` when the target names a feature. With neither, show the notes in full. Name each note file under *Needs a person* when you report the fix.
 
-With neither the flag nor the ask, change no code: go to Stage 5 and stop. A request to read code is a request to read it, and the user decides what happens next.
+**Commit nothing.** The fix stays uncommitted in the work root for the user to read. After it, report the final verdict, what was applied, each file changed, and what the agent's self-check showed.
 
 ### 5. Record it on the ticket, when you reviewed one
 
 **When the target was a ticket that has a worklog beside it** — the **`ticket-board`** skill holds
-the file's shape — append one entry: the verdict, the blocking issues, and what the fix changed
+the file's shape — append one entry: the verdict, the issues, and what the fix changed and declined
 when Stage 4 ran.
 
 ```markdown
@@ -108,10 +116,10 @@ worklog beside it, there is nothing to write.
 
 ## Rules
 
-- **The agent reviews the code.** You resolve the target, spawn it, and report.
+- **The reviewer reviews and the coding agent fixes.** You resolve the target, spawn them, and report.
 - **Keep the prompt thin.** The checklist, the skills, and the severity rules live in the agent definition.
-- **Spawn once, resume with `SendMessage`** — `agent-pipeline` holds the mechanics. Fix until approved, or `human_required`.
+- **Spawn once, resume with `SendMessage`** — `agent-pipeline` holds the mechanics. Fix until approved with every issue applied or declined, or `human_required`.
 - **Report the verdict first.** A blocking issue leads the first line.
-- **Fix on an explicit ask alone** — the `fix` argument, or the user saying so.
+- **The coding agent applies every issue by default.** You edit no code yourself. Only Stage 4's three exceptions leave an issue unapplied.
 - **Name every gating command that nobody ran.** Unverified code reaches the user as unverified code.
 - **The board rule is Stage 5's**: this command writes to a worklog only when one already exists, and never a status or an assignee.

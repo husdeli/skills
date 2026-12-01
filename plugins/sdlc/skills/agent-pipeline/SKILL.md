@@ -179,11 +179,25 @@ NOTES
   path, the array cut short — and run it once more. A second failure goes in the report with the
   notes in full; it never changes the outcome.
 
-## Leftover review issues are filed by the script
+## A recommendation is applied before the run stops
+
+**No agent's recommendation ends in a report alone.** Before a pipeline stops as `completed`, every
+issue and recommendation an agent raised is in one of these states:
+
+- **Applied**, by the agent that owns the document or the code: the planner for the plan, the coding
+  agent for the code, the test writer, through a test dispute, for a test. Whoever reviewed it reads
+  the result.
+- **Declined, with a reason**, recorded in the worklog, or in the report when there is none.
+- **Filed**, as the next section says, when it is real and outside this run's scope.
+
+Minor, optional, and non-blocking say that an issue does not hold the verdict. They never say that
+nobody acts on it. Only what is in an agent's `json` block is acted on, so an agent puts it there.
+
+## Leftovers are filed by the script
 
 The minor-fix pass of the build stages leaves **leftovers**: minor review issues the coding agent
-declined, or that were still open or newly raised when the code review last passed. A run that only
-reports them loses them, so they go into the epic's **review follow-up ticket**, a `Low` ticket in
+declined or could not clear, and the recommendations it made outside the approved plan. A run that
+only reports them loses them, so they go into the epic's **review follow-up ticket**, a `Low` ticket in
 `backlog/` that the roadmap builds like any other. **Never write that ticket by hand**; `board.py`
 creates it, appends to it, and rebuilds the roadmap:
 

@@ -60,7 +60,7 @@ for Start, its own answers, Finish, and every stop.
 | Boundary | Entries to append | `status` · `assigned` becomes |
 | --- | --- | --- |
 | The plan lands | `implementation-planner · plan` | `plan-reviewer-<n>`, or `test-planner-<n>` when the risk gate skips the review |
-| The plan review approves | `plan-reviewer · plan review` | `test-planner-<n>` |
+| The plan review approves with no minor issue left | `plan-reviewer · plan review` | `test-planner-<n>` |
 | The test plan lands | `test-planner · test plan` | `test-writer-<n>`, or `coding-<n>` when it holds no case |
 | The tests land | `test-writer · tests` | unchanged; in quick mode `coding-<n>` |
 | Every new test has been run | `test-writer · tests` again when a sharpen turn changed a file or a command, then `<claim> · new tests` | `coding-<n>` |
@@ -69,8 +69,8 @@ for Start, its own answers, Finish, and every stop.
 | The rulings land | `test-planner · test dispute`, then `test-writer · tests` when a test was revised | `coding-<n>` |
 | The feature's tests pass | `<claim> · feature tests` | `review` · `code-reviewer-<n>` |
 | Quick: the targeted run passes | `verify · targeted` | `review` · `code-reviewer-<n>` |
-| The code review and the full verification land | `code-reviewer · code review`, one per focus that reviewed, then `<claim> · verification` — in quick mode `verify · verification` | a defect in either: `in progress` · `coding-<n>`; both pass with a minor issue and the minor-fix pass not yet run: `in progress` · `coding-<n>`; otherwise unchanged |
-| The minor-fix pass's reply lands | `coding · minor fixes`: what was fixed, and each issue declined with its reason | unchanged; `review` · `code-reviewer-<n>` again when the stage runs again |
+| The code review and the full verification land | `code-reviewer · code review`, one per focus that reviewed, then `<claim> · verification` — in quick mode `verify · verification` | a defect in either: `in progress` · `coding-<n>`; both pass with a minor issue open: `in progress` · `coding-<n>`; otherwise unchanged |
+| A minor-fix pass's reply lands | `coding · minor fixes`: what was fixed, and each issue declined with its reason | unchanged; `review` · `code-reviewer-<n>` again when the stage runs again |
 
 A `test-writer · tests` entry ends with its test record, as `ticket-board` shows it. **The feature's
 later tickets run their tests from that record**, so it must name what is on disk now.
@@ -89,7 +89,7 @@ The full mode:
                      └ Agent(reviewer) "PRE-READ ONLY" (context pack), same tool block
   [risk low ─► skip review]  reviewer(s) ─► verdict
         ▲                                 │ CHANGES_REQUESTED
-        └── SendMessage(planner, issues) ◄┘  (revise and re-review until approved)
+        └── SendMessage(planner, issues) ◄┘  (revise and re-review until approved with no minor issue open)
   SendMessage(test-planner, plan + pack) ─► test plan ─► [no case: skip to coding]
   Agent(test-writer) ─► tests + a command per case ─► fingerprint them
   YOU run each new case ─► passes or does not run ─► SendMessage(test-writer)  (sharpen until it fails)
@@ -105,8 +105,8 @@ The full mode:
   └ YOU run full verification: lint, typecheck, full suite, e2e ┤
         ▲                                     │ CHANGES_REQUESTED or a check fails
         └── SendMessage(coding, every defect) ─► feature's tests ─► every reviewer + the checks again  (fix until both pass)
-  both pass with minor issues ─► SendMessage(coding, every minor issue)  ONCE per ticket
-        ─► feature's tests ─► every reviewer + the checks again ─► what is still open: the leftovers
+  both pass with minor issues ─► SendMessage(coding, every minor issue)  until each is fixed or declined
+        ─► feature's tests ─► every reviewer + the checks again ─► declined + recommendations: the leftovers
   stuck, a blocker, or a spec-question at any stage ─► a ruling from the answerer
 ```
 
@@ -246,9 +246,15 @@ not review from the plan text alone." Two reviewers go out **in one tool block**
 Merge multiple verdicts: `CHANGES_REQUESTED` if **any** reviewer requests changes; concatenate the
 issues. Nothing returned → `human_required` (stage `plan-review`).
 
-- `APPROVED` → append the `plan-reviewer · plan review` entry and set the assignee to
-  `test-planner-<n>`, in one tool block, then Plan the tests. The entry carries the verdict, the
-  issues that forced a revision, and how the revision answered them.
+- `APPROVED`, with no minor issue open → append the `plan-reviewer · plan review` entry and set the
+  assignee to `test-planner-<n>`, in one tool block, then Plan the tests. The entry carries the
+  verdict, every issue raised, and how the plan answered each one or why the planner declined it.
+- `APPROVED`, with minor issues → **apply them before anything is built on the plan**:
+  `SendMessage(plannerId, "The plan is approved, with the minor issues below. Apply each one without
+  changing the plan's direction, or decline it with a reason in the Context section. Re-emit the full
+  plan markdown + the json block." + issues)`. Overwrite `plan.md`, then re-review as after any
+  revision. An issue the planner declined with a reason is settled. One still open after the planner
+  has nothing different to try is settled too, and the entry names it; a minor issue is never a ruling.
 - `CHANGES_REQUESTED` → `SendMessage(plannerId, "Revise your plan to resolve every issue below. Note
   in the Context section how each was addressed. Re-emit the full plan markdown + the json block." +
   issues)` — the planner holds the plan, the ticket, and the pack, so **send only the issues**. When
@@ -513,19 +519,20 @@ result, each skipped check and why, and what the last fix changed.
 - A reviewer returned nothing → `human_required` (stage `code-review`). In quick mode, a `verify`
   agent that returned nothing → `human_required` (stage `verification`).
 - **Every reviewer `APPROVED` and every check passes** → with a minor issue in any reviewer's
-  `issues`, and the minor-fix pass not yet run for this ticket, run **the minor-fix pass** below.
-  Otherwise go to the command's next stage: Finish, or in quick mode the end-to-end offer, carrying
-  the leftovers.
+  `issues` that is still open, run **the minor-fix pass** below. Otherwise go to the
+  command's next stage: Finish, or in quick mode the end-to-end offer, carrying the leftovers.
 - **Any `CHANGES_REQUESTED`, or a check fails** → in one tool block, append the entries and set
   `status` to `in progress` and the assignee to `coding-<n>`. Then send **one** message carrying
-  every blocking issue from every reviewer and every failing check: `SendMessage(codingId, "The code
+  every issue from every reviewer and every failing check: `SendMessage(codingId, "The code
   review and the full verification found the following. Fix ONLY what is needed to clear them — stay
-  within the approved plan, change no test, then stop." + blocking issues + each failing command and
-  its error lines)`. Its reply goes through Implement's steps, so the feature's tests run first in
+  within the approved plan, change no test, then stop. Fix the minor issues too, or decline one in
+  declined with its reason." + every issue, the minor ones included, each with its severity + each
+  failing command and its error lines)`. Its reply goes through Implement's steps, so the feature's tests run first in
   full mode. When they pass, run this stage again, in one tool block:
   - **resume every reviewer**, as `agent-pipeline` says — an approval covers only the code it read:
     `SendMessage(codeReviewerId, "Re-review the fix below. Judge each prior issue as fixed or still
-    open; with none, judge only what the fix changed." + the coding agent's summary + filesChanged)`;
+    open; with none, judge only what the fix changed." + the coding agent's summary + filesChanged
+    + declined + any test file a ruling changed)`;
   - **run every check again**, the ones that failed first and the rest once they pass. In quick mode
     that is always a fresh `verify` agent carrying the previously failing commands.
 - **Stuck** → **a ruling** with the remaining issues and failures — stage `verification` when a
@@ -533,25 +540,27 @@ result, each skipped check and why, and what the last fix changed.
 
 ### The minor-fix pass
 
-A minor issue blocks nothing, and a run that only reports it loses it: in a roadmap run nobody reads
-the report before the next ticket starts. So once the stage passes, the coding agent gets **one**
-turn at every minor issue, and what it leaves goes to the command to file.
+A minor issue does not block approval, and a run that only reports it loses it. **So the run does not
+stop while one is open**: every minor issue is fixed, or declined with a reason, before Finish.
 
-1. **Run it once per ticket**, the first time the stage passes with a minor issue. A pass of the
-   stage after that goes straight on, whatever minor issues it holds.
+1. **Run it every time the stage passes with a minor issue open** — one in a reviewer's latest `issues`
+   that is not settled. A declined issue is settled, unless a reviewer re-raises it with why the reason
+   is wrong. Then it goes back once, and a second decline settles it.
 2. In one tool block, set `status` to `in progress` and the assignee to `coding-<n>`, and send
-   **one** message with every minor issue from every reviewer: `SendMessage(codingId, "Every
-   reviewer approved, with the minor issues below. Fix each one you can within the approved plan
-   without changing a test. Decline the rest in declined, each with its reason, then stop." + each
-   issue with its focus, file, line, problem, and suggestion)`.
-3. **The reply changed no file** — every issue declined → the stage stands as passed, and nothing
-   runs again. Go on with the declined issues as the leftovers.
+   **one** message with every open minor issue from every reviewer: `SendMessage(codingId, "Every
+   reviewer approved, with the minor issues below. Fix each one within the approved plan. One whose
+   fix changes a test is a test dispute. Decline one only for a reason your definition allows, in
+   declined, then stop." + each issue with its focus, file, line, problem, and suggestion)`.
+3. **The reply changed no file and raised no dispute** → every issue was declined. The stage stands as
+   passed, and nothing runs again.
 4. **Otherwise** its reply goes through Implement's steps, then this stage runs again as after any
    fix: every reviewer resumed with the re-review message above, every check run again. A blocking
-   issue or a failing check is a fix cycle like any other, and the pass is not run again.
-5. **The leftovers** are the minor issues still open when the stage passes the last time: each one
-   the coding agent declined, each one a reviewer judged still open, and each minor issue raised on
-   the re-review. Keep each with its `focus`, `file`, `line`, `problem`, and `suggestion`, and a
-   `reason`: the coding agent's, `"still open after the minor-fix pass"`, or `"raised on the
-   re-review"`. Never send them to `coding` again. The command files them at Finish, as
+   issue or a failing check is a fix cycle like any other.
+5. **Stuck on a minor issue** — still open after a turn, with nothing different to try — settles that
+   issue as `"still open after the minor-fix pass"`. It is never a ruling and never `human_required`.
+6. **The leftovers** are every settled issue that was not fixed, plus the coding agent's latest
+   `recommendations`. Keep each with its `file`, `line`, `problem`, and `suggestion`, its `focus` — `""`
+   for a recommendation — and a `reason`: the coding agent's, the one in step 5, or `"outside the
+   approved plan"` for a recommendation. Drop a decline whose reason is that the issue is not a defect,
+   unless a reviewer disagreed; the worklog entry keeps it. The command files the rest at Finish, as
    `agent-pipeline` says.

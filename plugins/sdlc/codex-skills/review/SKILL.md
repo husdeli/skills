@@ -1,6 +1,6 @@
 ---
 name: review
-description: "Reviews existing code (the working tree, a branch, a ticket, or files) with the code-reviewer agent; `fix` hands blocking issues to the coding agent. Use when the user asks for a code review."
+description: "Reviews existing code (the working tree, a branch, a ticket, or files) with the code-reviewer agent; the coding agent applies every issue, or none with `report`. Use when the user asks for a code review."
 ---
 
 # Review
@@ -20,6 +20,6 @@ In a Codex session, also read [the Codex subagent protocol](../orchestrate/refer
 
 Do not invoke a nested `/review` command. Execute the shared instructions directly.
 
-## Never fix without an explicit ask
+## The fix runs by default
 
-Invoking this skill authorizes a review only. Create the coding subagent only when the invocation ends with `fix`, or a later user message asks for the fix.
+Invoking this skill authorizes the review and the fix. Create the coding subagent when the review raised an issue, unless the invocation ends with `report` or one of the shared command's other Stage 4 exceptions holds.

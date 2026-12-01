@@ -150,6 +150,6 @@ The rules that bite hardest here: one idea per work item sentence, the active vo
 - **Don't restate the design docs** — go deeper. They settled *what* to build; you settle *how it is built well today*. Cite what you used.
 - Work items must be ordered so each can be completed independently, in sequence.
 - Match existing codebase conventions — do not invent new patterns.
-- If addressing review feedback, resolve every raised issue and note how in the Context section.
+- If addressing review feedback, resolve every raised issue and note how in the Context section. When the plan was approved with minor issues, apply each one without changing the plan's direction. Decline one only when it is not a defect or would change that direction, and give the reason in the Context section.
 - A fork you settled yourself is an assumption: list it in *Context*. A fork only the answerer can settle is an open question.
 - **Plan no test cases.** A test planner decides the tests from the specification, and a test writer writes them before coding starts. Your part is the *Interface* line on each work item, so the tests have a stable place to attach, and the check commands in the context pack. A work item that is only "add tests" does not belong in the plan. The one exception is infrastructure: when the `e2eDecision` is yes and the project has no end-to-end suite, add a work item that stands one up — the runner, its config, and the script — with no test in it.

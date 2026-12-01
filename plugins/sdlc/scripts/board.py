@@ -16,7 +16,7 @@
 #   ./board.py recover --stale-hours 24                 # stop or release claims of runs that died
 #   ./board.py feature-tests --ticket CHECKOUT-002      # the feature's tests, from the worklogs
 #   ./board.py follow-up --ticket CHECKOUT-002 --run run-roadmap-3 [--claim] < leftovers.json
-#                                                       # file leftover review issues in the epic's
+#                                                       # file leftovers in the epic's review
 #                                                       # follow-up ticket
 #
 # It finds the framework root the way `build-roadmap.py` does, and reuses that script's parser for
@@ -25,8 +25,8 @@
 # `claim` and `release` write `claimed` and `claimedAt`, and nothing else. `stop` and `recover` write
 # the one transition a launcher has to make without a model: a ticket in flight becomes `blocked`,
 # as the `ticket-board` skill's *Stopping without finishing* says, with an outcome worklog entry and
-# a rebuilt roadmap. `follow-up` writes the epic's review follow-up ticket: the minor review issues
-# a finished ticket left open, filed where the roadmap builds them. Every write holds the board lock
+# a rebuilt roadmap. `follow-up` writes the epic's review follow-up ticket: the review issues
+# and recommendations a finished ticket could not apply, filed where the roadmap builds them. Every write holds the board lock
 # (`<root>/.runs/.board.lock`) and replaces the file atomically, so two runs cannot both win a claim
 # and a kill never leaves half a ticket.
 #
@@ -52,7 +52,7 @@ try:
 except ImportError:  # pragma: no cover - Windows has no flock; the read-back is all it gets there
     fcntl = None
 
-VERSION = "1.2.0"
+VERSION = "1.2.1"
 LOCK_WAIT_SECONDS = 60
 IN_FLIGHT = ("in progress", "review")
 
@@ -690,7 +690,7 @@ def one_line(value: object) -> str:
 
 
 def read_leftovers(raw: str) -> list[dict[str, str]]:
-    """The leftover minor issues: an array, or an object holding one under `issues`."""
+    """The leftover issues and recommendations: an array, or an object holding one under `issues`."""
     try:
         data = json.loads(raw, strict=False) if raw.strip() else []
     except ValueError as error:
@@ -784,8 +784,9 @@ def new_follow_up(board: Board, source: br.Ticket, criteria: list[str]) -> tuple
         "",
         "## Description",
         "",
-        "The minor issues the code review raised on this feature's finished tickets, which their runs "
-        "left open. Each names the code it was raised on, so this ticket names files where others do not.",
+        "What the runs of this feature's finished tickets could not apply: minor issues the code review "
+        "raised, and recommendations outside their plans. Each names the code it was raised on, so this "
+        "ticket names files where others do not.",
         "",
         CRITERIA_HEADING,
         "",
@@ -1050,7 +1051,7 @@ def main(argv: list[str] | None = None) -> int:
         help="CODE=DIR keeps only that work root's tests and checks their files exist; a bare DIR applies to all",
     )
 
-    follow = add("follow-up", "file a finished ticket's leftover minor review issues in its epic's follow-up ticket")
+    follow = add("follow-up", "file a finished ticket's leftover review issues and recommendations in its epic's follow-up ticket")
     follow.add_argument("--ticket", required=True, help="the ticket the issues were raised on, by ID or path")
     follow.add_argument("--run", required=True, help="the run filing them, e.g. run-roadmap-3")
     follow.add_argument("--claim", action="store_true", help="claim the follow-up ticket for --run, so a roadmap run builds it")

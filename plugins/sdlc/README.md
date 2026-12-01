@@ -187,10 +187,10 @@ plugins/sdlc/scripts/board.py ready                       # what is ready, in ro
 plugins/sdlc/scripts/board.py feature-tests --ticket CHECKOUT-002
 ```
 
-**A minor review issue is fixed or filed, never only reported.** When every code reviewer approves
-with minor issues, the coding agent gets one turn to fix them, and the checks and the reviewers run
-again on what it changed. What it declines, and what is still open after that, `board.py follow-up`
-files in the epic's review follow-up ticket: one `Low` ticket in `backlog/`, an acceptance criterion
+**A recommendation is applied or filed, never only reported.** A plan approved with minor issues
+goes back to the planner to apply them. While the code review has a minor issue open, the coding
+agent fixes it or declines it with a reason, and the checks and the reviewers run again on what it
+changed. What it could not apply, and what it recommends outside the plan, `board.py follow-up` files in the epic's review follow-up ticket: one `Low` ticket in `backlog/`, an acceptance criterion
 per issue, that the roadmap builds after the feature's other tickets. A roadmap run claims it and
 builds it before it moves on, so an unattended run does not leave the issues in a done worklog.
 
@@ -611,8 +611,9 @@ Each command file holds its own sequence; this list says what each one is for.
   unattended, above, covers the launcher.
 - **[/code](commands/code.md)** — hands your request straight to the **coding** agent: no planner,
   no reviewer, no verify agent. When the change is one a user sees, it agrees a mockup with you first.
-- **[/review](commands/review.md)** — reviews existing code with the **code-reviewer** agent. Add
-  `fix` to hand the blocking issues to the coding agent and re-review until it approves.
+- **[/review](commands/review.md)** — reviews existing code with the **code-reviewer** agent, hands
+  every issue to the **coding** agent, and re-reviews until it approves. Add `report` to change no
+  code.
 - **[/design](commands/design.md)** — creates or updates a `<subject>.design.md` with the
   `design-doc` skill.
 - **[/frontend-design](commands/frontend-design.md)** — agrees the look of a screen with you through
@@ -640,7 +641,7 @@ Use these equivalents in a Codex prompt:
 | `/orchestrate-quick [task]` | `$sdlc:orchestrate-quick [task]` |
 | `/run-roadmap [--run run-roadmap-<n>] [--final] [roadmap]` | `$sdlc:run-roadmap [roadmap]` |
 | `/code [request]` | `$sdlc:code [request]` |
-| `/review [target]` | `$sdlc:review [target]` |
+| `/review [target] [report]` | `$sdlc:review [target] [report]` |
 | `/plan [request]` | `$sdlc:plan [request]` |
 | `/design [target]` | `$sdlc:design-doc [target]` |
 | `/feature [target]` | `$sdlc:feature-folder [target]` |

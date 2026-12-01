@@ -74,7 +74,7 @@ It ends every turn with one `json` block, its shape in the agent definition. Act
 
 Resume it with `SendMessage(codingId, ...)`, sending only what changed — the failing output, or the missed part.
 
-Send a follow-up whenever its self-check failed, or its summary shows it missed part of the request. When it is stuck, as `agent-pipeline` defines it, that is `human_required`: report what is left and stop.
+Send a follow-up whenever its self-check failed, its summary shows it missed part of the request, or an entry in its `recommendations` is inside the request: that one is applied before you report, not passed on. When it is stuck, as `agent-pipeline` defines it, that is `human_required`: report what is left and stop.
 
 ### 5. Record it on the ticket, when the request was one
 
@@ -119,11 +119,14 @@ The user did not see the agent's turn, so give them the outcome, not a transcrip
 ### Needs a person (if any)
 - [each note file and its title, or the note in full when none was written]
 
+### Recommended, outside this request (if any)
+- [each of the agent's `recommendations`: the problem, and the change that closes it]
+
 ### Blockers and assumptions (if any)
 - [what blocked the agent, or what it assumed]
 ```
 
-There is **no verify stage and no code review behind this command.** The coding agent runs a targeted self-check only, and nobody reads the change back. Name every gating command that nobody ran, and never present an unrun suite as green. Offer `/review` in the last line for a read of the change on its own, and `/orchestrate-quick` when the user wants the full gate.
+There is **no verify stage and no code review behind this command.** The coding agent runs a targeted self-check only, and nobody reads the change back. Name every gating command that nobody ran, and never present an unrun suite as green. Offer `/review` in the last line for a review of the change and the fixes it calls for, and `/orchestrate-quick` when the user wants the full gate.
 
 ## Rules
 
