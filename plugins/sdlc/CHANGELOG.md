@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.76.0] - 2026-12-02
+
 ### Fixed
 
 - **Agents' recommendations are applied before a run stops**, instead of only being reported.
